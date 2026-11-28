@@ -108,11 +108,11 @@ def abilitato(c: str) -> tuple[bool, str]:
     import pagamenti
     if not configurato():
         return False, "in_arrivo"
-    if pagamenti.attivo() and not pagamenti.pagato(c):
-        return False, "serve_attivo"
-    if in_prova():
+    if in_prova():   # in prova vale solo l'elenco delle situazioni scelte, anche senza TaxScan attivo
         ok = c in [x.strip() for x in (os.environ.get("SDI_PROVA_C") or "").split(",") if x.strip()]
         return (True, "") if ok else (False, "in_arrivo")
+    if pagamenti.attivo() and not pagamenti.pagato(c):
+        return False, "serve_attivo"
     return (True, "") if _stato(c).get("abbonato") else (False, "serve_servizio")
 
 
@@ -150,7 +150,7 @@ def attiva(c: str, conferma: bool) -> dict:
             return {"ok": False, "errore": "L'attivazione non è andata a buon fine: riprova tra poco o scrivici."}
         segreto = os.environ.get("SDI_WEBHOOK_SECRET", "")
         if segreto:
-            url = (os.environ.get("TAXSCAN_URL") or "https://taxscan.it").rstrip("/") + "/api/sdi/notifica"
+            url = (os.environ.get("TAXSCAN_URL") or os.environ.get("PUBLIC_URL") or "https://taxscan.it").rstrip("/") + "/api/sdi/notifica"
             cb = [{"event": e, "url": url, "auth_header": "Bearer " + segreto, "field": "data"}
                   for e in ("customer-notification", "customer-invoice")]
             st2, j2 = _chiama("POST", "/api_configurations", {"fiscal_id": io["piva"], "callbacks": cb})
