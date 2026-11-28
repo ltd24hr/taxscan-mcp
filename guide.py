@@ -363,6 +363,51 @@ VIES, l'archivio europeo delle partite IVA.</li>
 })
 
 
+GUIDE.update({
+    "come-pagare-meno-tasse-forfettario": {
+        "titolo": "Come pagare meno tasse nel regime forfettario: 5 modi in regola",
+        "descrizione": "Coefficienti diversi per lavori diversi, riduzione INPS del 35%, imposta al 5%, acconti giusti e niente "
+                       "sanzioni: cinque modi legali per pagare meno nel forfettario, con esempi in euro.",
+        "corpo": f"""
+<p class="lead">Nel forfettario le spese non si scaricano, ma questo non vuol dire che non si possa pagare meno. Ecco
+<b>cinque modi in regola</b>, dal più sottovalutato al più semplice.</p>
+
+<h2>1. Ogni lavoro con il suo coefficiente</h2>
+<p>Le tasse si calcolano su una parte degli incassi, il <b>coefficiente di redditività</b>, che dipende dal tipo di attività.
+Molti fanno per i clienti anche lavori diversi dal codice principale: un consulente che costruisce siti web, un grafico che
+fa formazione. Se quei lavori appartengono a un gruppo con un coefficiente più basso, <b>scritti su righe separate della
+fattura e con il codice giusto</b> si pagano meno tasse e meno contributi, a parità di incasso.</p>
+<p>Esempio: su {_eur(_RICAVI)} incassati, spostare un terzo del lavoro dal 78% al 67% abbassa il reddito tassabile di circa
+{_eur(_RICAVI / 3 * 0.11)}. Il cliente paga lo stesso.</p>
+
+<h2>2. La riduzione del 35% dei contributi (artigiani e commercianti)</h2>
+<p>Chi è iscritto all'INPS come artigiano o commerciante può chiedere di pagare il <b>35% in meno di contributi</b>, entro il
+28 febbraio. Non arriva da sola: va chiesta. In cambio la pensione futura sarà più bassa.
+<a href="/riduzione-inps">Calcola quanto risparmi</a>.</p>
+
+<h2>3. L'imposta al 5% nei primi cinque anni</h2>
+<p>Chi avvia un'attività nuova paga il <b>5% invece del 15%</b> per i primi cinque anni, se nei tre anni prima non ha
+svolto un'attività d'impresa o professionale e la nuova non è la semplice prosecuzione di un lavoro dipendente. Su
+{_eur(_IMPONIBILE)} di reddito imponibile sono {_eur(_IMPOSTA - _IMPOSTA_START)} in meno all'anno.</p>
+
+<h2>4. Acconti giusti, non più alti del necessario</h2>
+<p>Gli acconti di giugno e novembre si calcolano di solito sull'anno prima. Se quest'anno incassi molto meno, con il
+<b>metodo previsionale</b> puoi versare acconti più bassi, calcolati su quest'anno. Attenzione: se poi l'imposta risulta
+più alta, sulla differenza si pagano sanzione e interessi, quindi conviene restare prudenti.</p>
+
+<h2>5. Niente sanzioni</h2>
+<p>Pagare in ritardo costa: il 25% di sanzione se arriva un controllo. Se salti una scadenza, rimedia subito con il
+<b>ravvedimento operoso</b>: entro 30 giorni la sanzione è dell'1,25%. <a href="/ravvedimento">Calcola quanto costa</a>.
+Ancora meglio: mettere da parte la quota giusta su ogni incasso e ricevere un promemoria prima di ogni scadenza.</p>
+
+<h2>Cosa non funziona</h2>
+<p>Fatturare meno di quanto incassi, dividere gli incassi con un familiare o cambiare codice ATECO senza fare davvero quel
+lavoro non è risparmio: è un rischio. Ogni attività in fattura deve corrispondere a un lavoro che puoi dimostrare.</p>
+""",
+    },
+})
+
+
 def _e(x) -> str:
     return _html.escape(str(x))
 

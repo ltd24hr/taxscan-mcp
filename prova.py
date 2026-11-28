@@ -126,7 +126,7 @@ def _per_pagina(d: dict, c: str = "") -> dict:
             "rev": _revisione(c, d), "docs": _documenti(sch), "prec": sch.get("ricavi_anno_precedente"),
             "mailv": _mail_verificata(c), "pag": _pagamento(c),
             "fatti": _fatti(d, sch), "bolli": _bolli_pagina(sch), "passate": _passate(sch), "guide": _guide_pagina(),
-            "anno": _anno_pagina(d), "storico": ((d.get("_storico") or [])[-12:] or [_istantanea(d)])}
+            "anno": _anno_pagina(d), "prev": _previsionale(d), "storico": ((d.get("_storico") or [])[-12:] or [_istantanea(d)])}
 
 
 def _guide_pagina() -> list:
@@ -931,6 +931,30 @@ def _storico_aggiungi(vecchio, prima: dict, dopo: dict) -> list:
     else:
         L.append(nuovo)
     return L[-60:]
+
+
+def _previsionale(d: dict) -> dict:
+    """Acconti piu' bassi (metodo previsionale): se quest'anno a questo ritmo si incassa almeno il 20% in meno dell'anno
+    prima, gli acconti calcolati sull'anno prima sono troppo alti. Stima prudente; vuota se non conviene o mancano dati."""
+    try:
+        pa = d.get("anno_precedente") or {}
+        ac = d.get("anno_corrente") or {}
+        so = d.get("soglia") or {}
+        ric_prec = float(pa.get("ricavi") or 0)
+        imp_prec = float(pa.get("imposta") or 0)
+        finora = float(ac.get("ricavi_finora") or 0)
+        prev = float(so.get("previsione") or 0)
+        imp_ora = float(ac.get("imposta") or 0)
+        if ric_prec <= 0 or imp_prec <= 206 or finora <= 0 or prev <= 0 or prev >= ric_prec * 0.8:
+            return {}
+        imp_prev = round(imp_ora * prev / finora * 1.1)   # piu' 10% di margine, per non trovarsi a pagare sanzioni
+        risp = round(imp_prec - max(imp_prev, 0))
+        if risp < 100:
+            return {}
+        return {"ric_prec": round(ric_prec), "ric_prev": round(prev), "imp_prec": round(imp_prec), "imp_prev": max(imp_prev, 0),
+                "risp": risp, "anno": d.get("anno")}
+    except (TypeError, ValueError, ZeroDivisionError):
+        return {}
 
 
 def _anno_pagina(d: dict) -> dict:
