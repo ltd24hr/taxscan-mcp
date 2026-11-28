@@ -330,6 +330,13 @@ def aggiorna(c: str, fid: str) -> dict:
             lst = sorted([n for n in lst if isinstance(n, dict)], key=lambda n: str(n.get("created_at") or ""))
             for n in lst:
                 _applica(c, fid, str(n.get("type") or ""), str(n.get("message") or ""))
+            if not lst:   # senza notifiche guardo lo stato riassunto dall'intermediario
+                st2, j2 = _chiama("GET", "/invoices/" + x["uuid"])
+                d2 = j2.get("data") if isinstance(j2.get("data"), dict) else {}
+                m = str(d2.get("marking") or "").lower()
+                cod = {"delivered": "RC", "not_delivered": "MC", "rejected": "NS", "discarded": "NS"}.get(m)
+                if cod:
+                    _applica(c, fid, cod, str(d2.get("notice") or ""))
         except Exception as e:
             print(f"sdi: aggiorna {e}")
     return {"ok": True, "stato": per_pagina(c)}
