@@ -894,6 +894,13 @@ async def pagina_chi_siamo(request):
     return HTMLResponse(cookie_banner.inietta(chisiamo.pagina()))
 
 
+@mcp.custom_route("/ravvedimento", methods=["GET"])
+async def pagina_ravvedimento(request):
+    from starlette.responses import HTMLResponse
+    import ravvedimento
+    return HTMLResponse(cookie_banner.inietta(ravvedimento.pagina()))
+
+
 @mcp.custom_route("/coefficienti", methods=["GET"])
 async def pagina_coefficienti(request):
     from starlette.responses import HTMLResponse
@@ -1860,7 +1867,7 @@ DOMINIO_PRINCIPALE = os.environ.get("DOMINIO_PRINCIPALE", "taxscan.it").strip().
 @mcp.custom_route("/robots.txt", methods=["GET"])
 async def robots_txt(request):
     from starlette.responses import PlainTextResponse
-    righe = ["User-agent: *", "Allow: /$", "Allow: /privacy", "Allow: /termini", "Allow: /guide", "Allow: /chi-siamo", "Allow: /commercialisti", "Allow: /aziende", "Allow: /coefficienti", "Allow: /api$", "Allow: /favicon", "Allow: /apple-touch-icon.png", "Allow: /icon-", "Allow: /og.jpg", "Allow: /og-avatar.jpg",
+    righe = ["User-agent: *", "Allow: /$", "Allow: /privacy", "Allow: /termini", "Allow: /guide", "Allow: /chi-siamo", "Allow: /commercialisti", "Allow: /aziende", "Allow: /coefficienti", "Allow: /ravvedimento", "Allow: /api$", "Allow: /favicon", "Allow: /apple-touch-icon.png", "Allow: /icon-", "Allow: /og.jpg", "Allow: /og-avatar.jpg",
              "Disallow: /admin", "Disallow: /api/", "Disallow: /d/", "Disallow: /c/", "Disallow: /colloquio",
              "Disallow: /accedi", "Disallow: /feedback", "Disallow: /approfondisci", "Disallow: /cron/",
              "Disallow: /oauth/", "Disallow: /mcp", "", f"Sitemap: https://{DOMINIO_PRINCIPALE}/sitemap.xml", ""]
@@ -1871,7 +1878,7 @@ async def robots_txt(request):
 async def sitemap_xml(request):
     from starlette.responses import Response
     pagine = [("/", "1.0"), ("/guide", "0.6")] + [(f"/guide/{s}", "0.8") for s in guide.GUIDE] + \
-             [("/coefficienti", "0.8"), ("/chi-siamo", "0.4"), ("/commercialisti", "0.4"), ("/aziende", "0.4"), ("/privacy", "0.3"), ("/termini", "0.3")]
+             [("/coefficienti", "0.8"), ("/ravvedimento", "0.7"), ("/chi-siamo", "0.4"), ("/commercialisti", "0.4"), ("/aziende", "0.4"), ("/privacy", "0.3"), ("/termini", "0.3")]
     url = "".join(f"<url><loc>https://{DOMINIO_PRINCIPALE}{p}</loc><priority>{pr}</priority></url>" for p, pr in pagine)
     return Response('<?xml version="1.0" encoding="UTF-8"?>'
                     f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{url}</urlset>',

@@ -960,7 +960,7 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
     <div class="cols">
       <div><a class="logo" href="/">Tax<span>Scan</span></a><p>Il primo agente IA specializzato nel risparmio fiscale per chi ha la partita IVA in regime forfettario.</p></div>
       <div><h4>Prodotto</h4><nav aria-label="Prodotto"><a href="#come-funziona">Come funziona</a><a href="#simula">Simulatore</a><a href="#requisiti">Il forfettario fa per te?</a><a href="/acquista?utm_source=home_piede">Prezzi</a><a href="/accedi">Accedi</a></nav></div>
-      <div><h4>Informazioni</h4><nav aria-label="Informazioni"><a href="/termini">Termini e condizioni</a><a href="/privacy">Privacy policy</a><a href="#" class="tsck-open">Cookie</a><a href="/chi-siamo">Chi c'è dietro TaxScan</a><a href="/commercialisti">Sei un commercialista?</a><a href="/aziende">Per le aziende</a><a href="/coefficienti">Coefficienti e scadenze</a><a href="/api">API per assistenti IA</a></nav></div>
+      <div><h4>Informazioni</h4><nav aria-label="Informazioni"><a href="/termini">Termini e condizioni</a><a href="/privacy">Privacy policy</a><a href="#" class="tsck-open">Cookie</a><a href="/chi-siamo">Chi c'è dietro TaxScan</a><a href="/commercialisti">Sei un commercialista?</a><a href="/aziende">Per le aziende</a><a href="/coefficienti">Coefficienti e scadenze</a><a href="/ravvedimento">Ho pagato in ritardo</a><a href="/api">API per assistenti IA</a></nav></div>
     </div>
     <div class="legale">
       <p>TaxScan prepara e spiega: sono stime a scopo informativo, calcolate sui dati che inserisci tu. Puoi gestire tutto da solo, assumendoti la responsabilità di ciò che dichiari e paghi, oppure far controllare le cifre a un professionista quando vuoi. Non è una consulenza.</p>
@@ -1018,6 +1018,20 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
   domanda()})();
 </script>
 <script>try{var _iv=location.search.match(/[?&]invito=([A-Za-z0-9]{6,16})/);if(_iv)localStorage.setItem('ts_invito',_iv[1])}catch(e){}</script>
+<script>
+/* barra in alto: vicino a una scadenza parla di quella (e del risparmio), dopo una scadenza propone il ravvedimento */
+(function(){var a=document.querySelector('a.lancio');if(!a)return;var o=new Date(),t=new Date(o.getFullYear(),o.getMonth(),o.getDate()),y=t.getFullYear();
+  var S=[[new Date(y,5,30),'il saldo e il 1° acconto'],[new Date(y,10,30),'il 2° acconto'],[new Date(y+1,5,30),'il saldo e il 1° acconto']];
+  var M=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  function g(d){return d.getDate()+' '+M[d.getMonth()]}
+  var dopo=[new Date(y-1,10,30),S[0][0],S[1][0]].filter(function(d){var n=(t-d)/864e5;return n>0&&n<=30})[0];
+  var prima=S.filter(function(x){var n=(x[0]-t)/864e5;return n>=0&&n<=45})[0];
+  if(prima){var n=Math.round((prima[0]-t)/864e5);a.href='#simula';
+    a.innerHTML='<span class="w"><b>'+(n===0?'Oggi':'Il '+g(prima[0]))+' si paga '+prima[1]+'</b><span class="pz">'+(n>1?'mancano '+n+' giorni':'')+'</span><span class="gr">· controlla quanto devi e se puoi pagare meno</span><u>Calcola ora <span aria-hidden="true">→</span></u></span>'}
+  else if(dopo){a.href='/ravvedimento';
+    a.innerHTML='<span class="w"><b>Hai saltato la scadenza del '+g(dopo)+'?</b><span class="pz">Si rimedia con il ravvedimento</span><span class="gr">· prima lo fai, meno paghi</span><u>Calcola il ravvedimento <span aria-hidden="true">→</span></u></span>'}
+})();
+</script>
 </body>
 </html>
 """

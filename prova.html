@@ -6,6 +6,15 @@
 .gsdic>div:first-child{flex:1 1 320px}
 .gsdic .gchk{margin-top:8px;font-size:14px}
 .gsdir{margin:0 0 12px!important}
+
+/* v113 prima e dopo, domanda lampo */
+.opdt td.n,.opdt th.n{text-align:right;white-space:nowrap}.opdt th.ok,.opdt td.ok{color:#0f6b4f}
+.opdt td.ok small{display:block;font-size:12px;font-weight:600;color:#0f8f6a}
+.opdt tr.tot td{font-weight:800;border-top:2px solid var(--line)}.opdt tr.net td{font-weight:700}
+.opdris{margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#e9f7ef;color:#14532d;font-size:16px;line-height:1.45}
+.oflash{margin:14px 0 4px;padding:14px 16px;border-radius:14px;border:2px solid #efac35;background:#fff8ea}
+.oflash .ofq{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9a5b00;margin-bottom:4px}
+.oflash p{margin:6px 0 10px;font-size:14.5px;line-height:1.5}.oflash .ofb{display:flex;gap:8px;flex-wrap:wrap}
 /* v110 dichiarazione guidata */
 .dprog{list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0}
 .dprog li{min-width:0}
@@ -2592,13 +2601,31 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   // ---- passo 3: dashboard del risparmio. Resta oscurata finché non si lascia l'email: il report PDF dettagliato arriva via email e si scarica
   var OCOLS=['#4355cc','#0f8f6a','#efac35','#d03b3b','#7a4fd0','#2f9bb8','#a35f2c'];
   function oFat(){return CCON+(1-CCON)*CALIQ}
+  // v113: una sola domanda lampo, e solo se riguarda davvero la persona: artigiani e commercianti senza riduzione del 35%
+  function sdiFlash(){var S=window.TS_SRV||{},g=S.gest,r=S.rid||'';if(!(g==='artigiani'||g==='commercianti')||/35%|50%/.test(r))return '';
+    try{if(localStorage.getItem('ts_flash_rid'))return ''}catch(e){}
+    return '<div class="oflash" id="oflash"><div class="ofq">Una cosa da controllare</div><b>Hai già chiesto all\'INPS la riduzione del 35% dei contributi?</b>'+
+      '<p>Chi è nel forfettario come '+(g==='artigiani'?'artigiano':'commerciante')+' può pagare il 35% in meno di contributi INPS, chiedendolo con una domanda online. In cambio la pensione cresce un po\' meno: va valutato.</p>'+
+      '<div class="ofb"><button type="button" class="gbtn" data-fl="si">Sì, ce l\'ho già</button><button type="button" class="gbtn pri" data-fl="no">No: come si fa?</button></div></div>'}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#oflash [data-fl]');if(!b)return;var box=$('oflash');
+    try{if(typeof tap==='function')tap('flash_riduzione_'+b.dataset.fl)}catch(x){}
+    try{localStorage.setItem('ts_flash_rid',b.dataset.fl==='si'?'1':'2')}catch(x){}
+    if(b.dataset.fl==='si'){try{localStorage.setItem('ts_flash_rid','1')}catch(x){}box.innerHTML='<b>Bene.</b> Allora controlla nel Profilo che risulti «35% per i forfettari»: così i calcoli tengono conto dello sconto.'}
+    else box.innerHTML='<b>Come si chiede:</b> sul sito dell\'INPS, con SPID o CIE, la «Domanda di adesione al regime agevolato» per i forfettari (artigiani e commercianti). Va fatta entro il 28 febbraio per avere lo sconto da quell\'anno. '+(window.__tdSet?'Ti ho messo il promemoria in <b>Da fare</b>. ':'')+'Se vuoi, un commercialista può valutare con te se conviene.';
+    if(b.dataset.fl==='no'&&window.__tdSet)try{window.__tdSet('flash',[{titolo:'Valuta la riduzione del 35% dei contributi INPS',tipo:'verifica',perche:'Nel forfettario artigiani e commercianti possono pagare il 35% in meno di contributi INPS; in cambio la pensione cresce un po\' meno.',come:'Sul sito INPS, con SPID o CIE: «Domanda di adesione al regime agevolato». Entro il 28 febbraio per avere lo sconto da quell\'anno.'}],'Domanda lampo dell\'Ottimizzazione')}catch(x){}});
   function oP3(b){var sc=oScelte();if(!sc.length){b.innerHTML='<div class="kbox"><b>Non hai scelto micro-attività.</b><p class="onote">Torna all\'Analisi e conferma quelle che svolgi.</p></div>';return}
     var R=oCalc3(),d=Math.round(R.diff),lock=!OT.sbloccato,h='',fat=oFat();
     var bar=function(lab,a,c){var mx=Math.max(a,c,1);return '<div class="odb"><span class="odbl">'+lab+'</span><div class="odbr"><i>Oggi</i><span class="odbt"><b style="width:'+(a/mx*100)+'%"></b></span><em>'+eur(a)+'</em></div><div class="odbr ok"><i>Dopo</i><span class="odbt"><b style="width:'+(c/mx*100)+'%"></b></span><em>'+eur(c)+'</em></div></div>'};
     h+='<div class="o3dash'+(lock?' lock':'')+'" id="o3dash"'+(lock?' aria-hidden="true"':'')+'>';
     h+='<div class="o3kpi"><div class="kbox"><div class="lbl">Risparmio annuo</div><div class="kbig ok">'+eur(Math.max(0,d))+'</div><div class="sub">tasse e contributi in meno</div></div><div class="kbox"><div class="lbl">Ogni mese</div><div class="kbig ok">'+eur(Math.max(0,d)/12)+'</div><div class="sub">in più nel tuo netto</div></div><div class="kbox"><div class="lbl">In 5 anni</div><div class="kbig ok">'+eur(Math.max(0,d)*5)+'</div><div class="sub">a parità di incassi</div></div><div class="kbox"><div class="lbl">Coefficiente medio</div><div class="kbig">'+pc(R.mix)+'</div><div class="sub">invece del '+pc(R.cp)+'</div></div></div>';
     var qp=Math.round((1-R.qm)*100);
-    h+='<div class="kbox"><div class="lbl">Prima e dopo, in un anno</div>'+bar('Reddito su cui paghi',CINC*R.cp,CINC*R.mix)+bar('Tasse e contributi',R.oggi.tot,R.dopo.tot)+'<p class="onote">Stima sui tuoi incassi di tutto l\'anno ('+eur(CINC)+'), non solo su questa fattura, dividendoli come la fattura qui sotto. Cambia se cambi quanto pesa ogni micro-attività.</p></div>';
+    // v113: prima e dopo, riga per riga (come paghi oggi / con TaxScan)
+    var pdr=function(lab,x,y,cls,fm){fm=fm||eur;var dd=typeof x==='number'&&typeof y==='number'&&fm===eur?x-y:0;return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lab+'</td><td class="n">'+fm(x)+'</td><td class="n ok">'+fm(y)+(dd>=1?'<small>−'+eur(dd)+'</small>':'')+'</td></tr>'};
+    h+='<div class="kbox opd"><div class="lbl">Prima e dopo, in un anno</div><table class="kt opdt"><tr><th></th><th class="n">Come paghi oggi</th><th class="n ok">Con TaxScan</th></tr>'+
+      pdr('Incassi dell\'anno',CINC,CINC,'',eur)+pdr('Coefficiente di redditività',R.cp,R.mix,'',pc)+pdr('Reddito su cui paghi',CINC*R.cp,CINC*R.mix)+
+      pdr('Contributi INPS',R.oggi.con,R.dopo.con)+pdr('Imposta sostitutiva ('+Math.round(CALIQ*100)+'%)',R.oggi.imp,R.dopo.imp)+pdr('Totale tasse e contributi',R.oggi.tot,R.dopo.tot,'tot')+pdr('Ti resta in tasca',R.oggi.net,R.dopo.net,'net')+'</table>'+
+      (d>0?'<div class="opdris">Paghi <b>'+eur(d)+'</b> in meno ogni anno, cioè <b>'+eur(d/12)+'</b> al mese. Il cliente paga lo stesso.</div>':'')+
+      sdiFlash()+'<p class="onote">Stima sui tuoi incassi di tutto l\'anno ('+eur(CINC)+'), non solo su questa fattura, dividendoli come la fattura qui sotto. Cambia se cambi quanto pesa ogni micro-attività.</p></div>';
     if(qp<40)h+='<div class="kbox owarn2" id="o_qp"><b>Il lavoro principale resta solo al '+qp+'% della fattura.</b> Se è davvero così va bene: lo devi poter spiegare con il contratto e con le righe della fattura. Se invece il lavoro principale pesa di più, abbassa i pesi qui sotto.</div>';
     // pesi
     // quanto pesa ogni micro-attivita': per ogni fattura (con piu' clienti il peso cambia da cliente a cliente)
