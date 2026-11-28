@@ -1,4 +1,10 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+
+/* v111 invio SDI */
+.gsdi{margin-left:6px}
+.gsdic{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:#f4f6fd}
+.gsdic>div:first-child{flex:1 1 320px}
+.gsdic .gchk{margin-top:8px;font-size:14px}
 /* v110 dichiarazione guidata */
 .dprog{list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0}
 .dprog li{min-width:0}
@@ -4257,7 +4263,27 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   window.__gestione=apri;
   window.__nuovaFattura=function(){G.edit=null;G.io=false;G.msg='';apri('fa');var t=setInterval(function(){if(G.dati){clearInterval(t);G.edit=nuovaF();disegna()}},100);setTimeout(function(){clearInterval(t)},8000)};
 
-  function carica(){if(!C||G.dati)return;post('get').then(function(j){if(j&&j.ok){G.dati=j.dati;disegna()}}).catch(function(){})}
+  function carica(){if(!C||G.dati)return;post('get').then(function(j){if(j&&j.ok){G.dati=j.dati;disegna()}}).catch(function(){});caricaSdi()}
+  // ---------- v111: invio allo SDI (servizio aggiuntivo, tramite Openapi)
+  function sdiPost(op,x){x=x||{};x.c=C;x.op=op;return fetch('/api/prova/sdi',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(x)}).then(function(r){return r.json()})}
+  function caricaSdi(){if(!C)return;sdiPost('stato').then(function(j){if(j&&j.ok){G.sdi=j.stato;if(G.vista==='fa')disegna()}}).catch(function(){})}
+  function sdiInv(f){var S=G.sdi;return S&&S.invii&&S.invii[f.id]}
+  function sdiBadge(f){var x=sdiInv(f);if(!x)return '';var k={consegnata:'ok',cassetto:'ok',accettata:'ok',scartata:'ko',rifiutata:'ko',errore:'ko'}[x.stato]||'b';
+    return '<span class="gst '+k+' gsdi" title="'+esc(x.testo)+'">SDI: '+esc({inviata:'in attesa',consegnata:'consegnata',cassetto:'nel cassetto',scartata:'scartata',accettata:'accettata',rifiutata:'rifiutata',errore:'non partita'}[x.stato]||x.stato)+'</span>'}
+  function sdiBottoni(f){var S=G.sdi;if(!S||!S.attivo||f.stato!=='emessa')return '';var x=sdiInv(f);
+    if(!x||x.stato==='errore')return '<button type="button" class="gmini pri" data-a="sdiinvia" data-id="'+f.id+'">Manda allo SDI</button>';
+    if(x.stato==='scartata')return '<button type="button" class="gmini pri" data-a="mod" data-id="'+f.id+'">Correggi</button><button type="button" class="gmini" data-a="sdiinvia" data-id="'+f.id+'">Rimanda</button>';
+    if(x.stato==='inviata')return '<button type="button" class="gmini" data-a="sdiagg" data-id="'+f.id+'">Aggiorna esito</button>';
+    return '<a class="gmini" href="/api/prova/sdi.pdf?c='+encodeURIComponent(C)+'&id='+f.id+'" target="_blank" rel="noopener">Copia SDI</a>'}
+  function sdiBloccata(f){var x=sdiInv(f);return !!(x&&/^(inviata|consegnata|cassetto|accettata|rifiutata)$/.test(x.stato))}
+  function sdiScarti(D){var S=G.sdi;if(!S||!S.attivo)return '';var L=D.fatture.filter(function(f){var x=sdiInv(f);return x&&(x.stato==='scartata'||x.stato==='errore')});if(!L.length)return '';
+    return '<div class="gcard gwarn"><b>'+(L.length===1?'Una fattura è stata scartata dallo SDI':L.length+' fatture sono state scartate dallo SDI')+'</b>'+L.map(function(f){var x=sdiInv(f);return '<p>N. '+esc(f.numero)+'/'+esc(f.anno)+': '+esc(x.msg||x.testo)+'</p>'}).join('')+'<p>Una fattura scartata è come non emessa: correggila e rimandala entro 5 giorni, con lo stesso numero e la stessa data.</p></div>'}
+  function sdiCard(){var S=G.sdi;if(!S)return '';
+    if(S.attivo)return '';
+    if(S.abilitato)return '<div class="gcard gsdic"><div><b>Manda le fatture allo SDI direttamente da qui</b><p>Con un clic la fattura parte per il Sistema di Interscambio dell\'Agenzia delle Entrate e qui vedi se è stata consegnata o scartata. Le fatture inviate vanno anche in conservazione a norma per 10 anni.'+(S.prova?' <b>Ora siamo in prova: gli invii non arrivano davvero all\'Agenzia.</b>':'')+'</p>'+
+      '<label class="gchk"><input type="checkbox" id="gSdiOk">Autorizzo TaxScan a trasmettere le mie fatture allo SDI tramite il suo intermediario (Openapi) e a conservarle a norma.</label></div><div class="gbt"><button type="button" class="gbtn pri" data-a="sdiattiva">Attiva l\'invio</button></div><div class="gerr" id="gSdiE" role="alert"></div></div>';
+    return ''}
+
   function testa(t,s,azioni){return '<header class="vhd gvh"><div><h1>'+t+'</h1><p>'+s+'</p></div>'+(azioni||'')+'</header>'}
   function senzaC(){return '<div class="gcard"><p>Le fatture, i clienti e gli incassi si salvano nella tua situazione. Apri TaxScan dal link della tua situazione (lo trovi nell\'email di benvenuto) e li ritrovi qui.</p></div>'}
   function disegna(){var v=G.vista;if(!v)return;var el=V[v];
@@ -4294,15 +4320,16 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     var ficNo=false;try{ficNo=localStorage.getItem('ts_fic_no')==='1'}catch(e){}
     if(C&&window.__ficOk&&!window.__ficOk()&&!ficNo)h+='<div class="gcard gfic"><div><b>Fai le fatture con Fatture in Cloud?</b><p>Collegalo una volta: leggo da solo le fatture che emetti, aggiorno incassi, tasse e soglia senza caricare niente a mano. Se usi un altro programma, puoi caricare i file XML o PDF in Ottimizzazione fiscale.</p></div><div class="gbt"><button type="button" class="gbtn pri" data-a="ficcol">Collega Fatture in Cloud</button><button type="button" class="gbtn" data-a="ficno">Non lo uso</button></div></div>';
     else if(C&&window.__ficOk&&window.__ficOk())h+='<div class="gcard gfic ok"><p>Fatture in Cloud è collegato: le fatture che emetti lì arrivano da sole.</p><button type="button" class="gmini" data-a="ficimp">Importa le ultime</button></div>';
+    h+=sdiCard()+sdiScarti(D);
     h+=vStat(D);
     h+='<div class="gtabs" role="tablist">'+[['tutte','Tutte'],['bozze','Bozze'],['emesse','Emesse'],['preventivi','Preventivi']].map(function(t){return '<button type="button" role="tab" data-f="'+t[0]+'" aria-selected="'+(G.filtro===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
     if(G.filtro==='preventivi')h+=vPrevList(D);
     else if(!L.length)h+=D.fatture.length?'<div class="gcard gvuoto"><p>Nessuna fattura qui.</p></div>':vuoto('fa','Crea la tua prima fattura','Le diciture del forfettario, il bollo e il numero li metto io. Ci vuole un minuto.','<button type="button" class="gbtn pri" data-a="nuova">Nuova fattura</button>');
-    else h+='<div class="glist">'+L.map(function(f){return '<div class="grow"><div class="gmain"><b>'+(f.numero?'N. '+esc(f.numero)+'/'+esc(f.anno):'Bozza')+' · '+esc(f.cliente_nome||'Senza cliente')+'</b><span>'+dIt(f.data)+' · '+eur(f.tot.totale)+'</span></div>'+stato(f)+
-      '<div class="gbt">'+(f.stato!=='emessa'?'<button type="button" class="gmini pri" data-a="mod" data-id="'+f.id+'">Modifica</button>':'')+
+    else h+='<div class="glist">'+L.map(function(f){return '<div class="grow"><div class="gmain"><b>'+(f.numero?'N. '+esc(f.numero)+'/'+esc(f.anno):'Bozza')+' · '+esc(f.cliente_nome||'Senza cliente')+'</b><span>'+dIt(f.data)+' · '+eur(f.tot.totale)+'</span></div>'+stato(f)+sdiBadge(f)+
+      '<div class="gbt">'+(f.stato!=='emessa'?'<button type="button" class="gmini pri" data-a="mod" data-id="'+f.id+'">Modifica</button>':'')+sdiBottoni(f)+
       '<a class="gmini" href="/api/prova/fattura/pdf?c='+encodeURIComponent(C)+'&id='+f.id+'" data-t="fattura_pdf">PDF</a>'+(f.stato==='emessa'?'<a class="gmini" href="/api/prova/fattura/xml?c='+encodeURIComponent(C)+'&id='+f.id+'" data-t="fattura_xml">XML</a>':'')+
-      '<button type="button" class="gmini" data-a="dup" data-id="'+f.id+'">Duplica</button><button type="button" class="gmini" data-a="del" data-id="'+f.id+'" aria-label="Elimina">Elimina</button></div></div>'}).join('')+'</div>';
-    h+='<details class="gcard ghelp"><summary>Come si invia la fattura all\'Agenzia delle Entrate</summary><ol><li>Emetti la fattura qui e scarica il file <b>XML</b>.</li><li>Entra in <a href="https://ivaservizi.agenziaentrate.gov.it/portale/" target="_blank" rel="noopener">Fatture e corrispettivi</a> con SPID, CIE o CNS.</li><li>Vai su <b>Fatturazione</b> › <b>Trasmissione</b> e carica il file. È gratis.</li><li>Al cliente puoi mandare anche il PDF, come copia di cortesia.</li></ol><p>Tra poco potrai inviarla direttamente da TaxScan.</p></details>';
+      '<button type="button" class="gmini" data-a="dup" data-id="'+f.id+'">Duplica</button>'+(sdiBloccata(f)?'':'<button type="button" class="gmini" data-a="del" data-id="'+f.id+'" aria-label="Elimina">Elimina</button>')+'</div></div>'}).join('')+'</div>';
+    h+='<details class="gcard ghelp"><summary>Come si invia la fattura all\'Agenzia delle Entrate</summary><ol><li>Emetti la fattura qui e scarica il file <b>XML</b>.</li><li>Entra in <a href="https://ivaservizi.agenziaentrate.gov.it/portale/" target="_blank" rel="noopener">Fatture e corrispettivi</a> con SPID, CIE o CNS.</li><li>Vai su <b>Fatturazione</b> › <b>Trasmissione</b> e carica il file. È gratis.</li><li>Al cliente puoi mandare anche il PDF, come copia di cortesia.</li></ol>'+(G.sdi&&G.sdi.attivo?'<p>Hai attivato l\'invio diretto: basta il pulsante «Manda allo SDI» accanto alla fattura emessa.</p>':'<p>Tra poco potrai inviarla direttamente da TaxScan, come servizio aggiuntivo.</p>')+'</details>';
     return h}
 
   // ---------- v109: preventivi e servizi salvati (ispirati a Finom)
@@ -4348,7 +4375,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function calc(f){var imp=0;f.righe.forEach(function(r){imp+=num(r.quantita||1)*num(r.prezzo)});imp=Math.round(imp*100)/100;var riv=f.rivalsa?Math.round(imp*4)/100:0,base=Math.round((imp+riv)*100)/100,bol=base>77.47?2:0,add=bol&&f.bollo_cliente?2:0;
     return {imp:imp,riv:riv,bol:bol,add:add,tot:Math.round((base+add)*100)/100}}
   function vEditor(){var f=G.edit,cl=G.dati.clienti,t=calc(f);
-    var h=testa(f.prev?(f.id?'Modifica il preventivo':'Nuovo preventivo'):(f.id?'Modifica la bozza':'Nuova fattura'),f.prev?'Lo mandi al cliente in PDF. Quando accetta, lo trasformi in fattura con un clic.':'Il numero lo metto io quando la emetti. Prima di emetterla puoi cambiarla quante volte vuoi.','<div class="gact"><button type="button" class="gbtn" data-a="annulla">Annulla</button></div>');
+    var h=testa(f.prev?(f.id?'Modifica il preventivo':'Nuovo preventivo'):(f.id?(G.dati.fatture.some(function(x){return x.id===f.id&&x.stato==='emessa'})?'Correggi la fattura':'Modifica la bozza'):'Nuova fattura'),f.prev?'Lo mandi al cliente in PDF. Quando accetta, lo trasformi in fattura con un clic.':'Il numero lo metto io quando la emetti. Prima di emetterla puoi cambiarla quante volte vuoi.','<div class="gact"><button type="button" class="gbtn" data-a="annulla">Annulla</button></div>');
     h+='<div class="gcard gform"><div class="g2"><label>Cliente<select data-e="cliente_id"><option value="">Scegli il cliente…</option>'+cl.map(function(k){return '<option value="'+k.id+'"'+(k.id===f.cliente_id?' selected':'')+'>'+esc(k.denominazione||((k.nome||'')+' '+(k.cognome||'')))+'</option>'}).join('')+'<option value="+">+ Nuovo cliente</option></select></label>'+
       '<label>Data<input type="date" data-e="data" value="'+esc(f.data)+'"></label></div>';
     h+='<div class="grighe"><div class="grh"><span>Descrizione</span><span>Q.tà</span><span>Prezzo €</span><span></span></div>'+f.righe.map(function(r,i){return '<div class="grr"><textarea rows="2" data-r="'+i+'" data-k="descrizione" placeholder="Cosa hai fatto, per esempio: consulenza marketing, ottobre 2026">'+esc(r.descrizione)+'</textarea>'+
@@ -4574,8 +4601,13 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
         post('fattura',perServer(G.edit)).then(function(j){if(!j||!j.ok){b.disabled=false;err('gfE',esc((j&&j.errore)||'Non sono riuscito a salvare.'));return}G.edit.id=j.id;G.dati=j.dati;
           if(a==='bozza'){G.edit=null;G.msg='Bozza salvata.';tp('fattura_bozza');disegna();return}
           post('emetti',{id:j.id}).then(function(k){b.disabled=false;if(k&&k.ok){var f=k.dati.fatture.filter(function(x){return x.id===j.id})[0];G.dati=k.dati;G.edit=null;tp('fattura_emessa');
-              G.msg='Fattura <b>n. '+esc(f.numero)+'/'+esc(f.anno)+'</b> emessa. Ora <a href="/api/prova/fattura/xml?c='+encodeURIComponent(C)+'&id='+f.id+'">scarica il file XML</a> e caricalo su Fatture e corrispettivi (vedi la guida qui sotto). Il <a href="/api/prova/fattura/pdf?c='+encodeURIComponent(C)+'&id='+f.id+'">PDF</a> è la copia per il cliente.';disegna()}
+              G.msg=G.sdi&&G.sdi.attivo?'Fattura <b>n. '+esc(f.numero)+'/'+esc(f.anno)+'</b> emessa. <button type="button" class="gmini pri" data-a="sdiinvia" data-id="'+f.id+'">Mandala allo SDI</button> Il <a href="/api/prova/fattura/pdf?c='+encodeURIComponent(C)+'&id='+f.id+'">PDF</a> è la copia per il cliente.':'Fattura <b>n. '+esc(f.numero)+'/'+esc(f.anno)+'</b> emessa. Ora <a href="/api/prova/fattura/xml?c='+encodeURIComponent(C)+'&id='+f.id+'">scarica il file XML</a> e caricalo su Fatture e corrispettivi (vedi la guida qui sotto). Il <a href="/api/prova/fattura/pdf?c='+encodeURIComponent(C)+'&id='+f.id+'">PDF</a> è la copia per il cliente.';disegna()}
             else err('gfE','<b>Manca ancora qualcosa:</b><br>'+((k&&k.problemi)||[(k&&k.errore)||'Non sono riuscito a emetterla.']).map(esc).join('<br>')+'<br>Intanto l\'ho salvata come bozza.')}).catch(function(){b.disabled=false;err('gfE','Non sono riuscito a emetterla. L\'ho salvata come bozza.')})}).catch(function(){b.disabled=false;err('gfE','Non sono riuscito a salvare.')})}
+      else if(a==='sdiattiva'){var ok=$('gSdiOk');if(!ok||!ok.checked){err('gSdiE','Spunta l\'autorizzazione per attivarlo.');return}b.disabled=true;tp('sdi_attiva');
+        sdiPost('attiva',{conferma:true}).then(function(j){b.disabled=false;if(j&&j.ok){G.sdi=j.stato;G.msg='Invio allo SDI attivato. Ora accanto a ogni fattura emessa trovi «Manda allo SDI».';disegna()}else err('gSdiE',esc((j&&j.errore)||'Non sono riuscito ad attivarlo.'))}).catch(function(){b.disabled=false;err('gSdiE','Non sono riuscito ad attivarlo: controlla la connessione.')})}
+      else if(a==='sdiinvia'){b.disabled=true;b.textContent='Invio…';tp('sdi_invia');
+        sdiPost('invia',{id:id}).then(function(j){if(j&&j.stato)G.sdi=j.stato;G.msg=j&&j.ok?'Fattura inviata allo SDI. L\'esito arriva di solito in pochi minuti, a volte qualche ora: lo vedi qui accanto.':esc((j&&j.errore)||'Non è partita.');disegna();scrollTo(0,0)}).catch(function(){b.disabled=false;b.textContent='Manda allo SDI';G.msg='Non è partita: controlla la connessione.';disegna()})}
+      else if(a==='sdiagg'){b.disabled=true;sdiPost('aggiorna',{id:id}).then(function(j){if(j&&j.stato)G.sdi=j.stato;disegna()}).catch(function(){b.disabled=false})}
       else if(a==='dup'){post('duplica',{id:id}).then(function(j){if(aggiorna(j)){var f=j.dati.fatture.filter(function(x){return x.id===j.id})[0];G.edit={id:f.id,cliente_id:f.cliente_id,data:f.data,righe:f.righe,rivalsa:f.rivalsa,bollo_cliente:f.bollo_cliente,scadenza:f.scadenza,iban:f.iban,note:f.note};disegna()}})}
       else if(a==='del'){var f2=G.dati.fatture.filter(function(x){return x.id===id})[0];if(!f2)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=f2.stato==='emessa'?'Sicuro? È emessa':'Sicuro?';b.classList.add('ko');return}
         post('elimina',{id:id}).then(function(j){if(!aggiorna(j,'Eliminata.')){G.msg=esc((j&&j.errore)||'Non sono riuscito a eliminarla.')}disegna()})}

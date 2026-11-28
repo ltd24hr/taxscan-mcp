@@ -1848,6 +1848,8 @@ import api_pubblica  # noqa: E402  chiavi API per gli assistenti IA
 api_pubblica.registra(mcp)
 import dichiarazione  # noqa: E402  dichiarazione dei redditi guidata
 dichiarazione.registra(mcp)
+import sdi  # noqa: E402  invio delle fatture allo SDI (servizio aggiuntivo)
+sdi.registra(mcp)
 admin_pannello.registra(mcp, _evento)
 guide.registra(mcp, _evento)
 

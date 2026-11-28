@@ -7,7 +7,8 @@ Cosa fa:
 - prepara il PDF e il file XML (formato FPR12, regime RF19, IVA a zero con natura N2.2, o N2.1 per i clienti
   aziende fuori Italia, bollo virtuale da 2 euro sopra 77,47 euro, rivalsa INPS 4% facoltativa per la gestione separata).
 
-L'invio allo SDI non lo fa: il file XML si carica gratis sul portale «Fatture e corrispettivi» dell'Agenzia delle Entrate.
+L'invio allo SDI e' un servizio aggiuntivo (sdi.py, tramite Openapi); senza, il file XML si carica gratis sul portale
+«Fatture e corrispettivi» dell'Agenzia delle Entrate.
 """
 from __future__ import annotations
 
@@ -211,6 +212,22 @@ def _fattura(x: dict, vecchia: dict | None, io: dict) -> dict:
 
 # --------------------------------------------------------------------------- operazioni
 
+def _inviata_sdi(c: str, fid) -> bool:
+    try:
+        import sdi
+        return sdi.bloccata(c, fid)
+    except Exception:
+        return False
+
+
+def _scartata_sdi(c: str, fid) -> bool:
+    try:
+        import sdi
+        return (sdi._stato(c)["invii"].get(str(fid or "")) or {}).get("stato") in ("scartata", "errore")
+    except Exception:
+        return False
+
+
 def _cerca(lst, i):
     return next((x for x in lst if x.get("id") == i), None)
 
@@ -316,10 +333,12 @@ def operazione(c: str, op: str, dati: dict | None = None) -> dict:
         d["clienti"] = [k for k in d["clienti"] if k.get("id") != _t(x.get("id"), 40)]
     elif op == "fattura":
         vecchia = _cerca(d["fatture"], _t(x.get("id"), 40))
+        if vecchia and _inviata_sdi(c, vecchia.get("id")):
+            return {"ok": False, "errore": "Questa fattura è già arrivata allo SDI: non si modifica più. Per correggerla fai una nota di credito."}
         f = _fattura(x.get("fattura") if isinstance(x.get("fattura"), dict) else x, vecchia, d["io"])
         cl = _cerca(d["clienti"], f["cliente_id"]) if f["cliente_id"] else None
-        if cl and f["stato"] == "bozza":
-            f["cliente"] = dict(cl)
+        if cl and (f["stato"] == "bozza" or _scartata_sdi(c, f["id"])):
+            f["cliente"] = dict(cl)   # dopo uno scarto la correzione dei dati del cliente deve arrivare nella fattura
         if vecchia:
             d["fatture"][d["fatture"].index(vecchia)] = f
         else:
@@ -352,6 +371,8 @@ def operazione(c: str, op: str, dati: dict | None = None) -> dict:
         msg = n["id"]
     elif op == "elimina":
         f = _cerca(d["fatture"], _t(x.get("id"), 40))
+        if f and _inviata_sdi(c, f.get("id")):
+            return {"ok": False, "errore": "Questa fattura è già arrivata allo SDI: non si elimina. Per annullarla si fa una nota di credito."}
         if f and f.get("stato") == "emessa":
             # una fattura emessa si toglie solo se e' l'ultima dell'anno: altrimenti resta un buco nella numerazione
             ult = max([int(k["numero"]) for k in d["fatture"] if k.get("anno") == f.get("anno") and str(k.get("numero") or "").isdigit()] or [0])
