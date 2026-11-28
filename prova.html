@@ -1002,6 +1002,9 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 #pvHero .phTop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #pvHero .phEye{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer}
 #pvHero .phEye[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+/* v116: data in alto a destra, niente azioni rapide (sono gia' nelle loro sezioni) */
+#pvHero .phDt{margin:10px 0 0;white-space:nowrap;font-size:14px;color:var(--mute,#8a93ad);flex:none}
+@media (max-width:700px){#pvHero .phTop{flex-wrap:wrap;gap:0}#pvHero .phDt{margin-top:4px;flex-basis:100%}}
 #pvHero .phQ{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
 #pvHero .phQ button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 #pvHero .phQ button:first-child{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -4153,9 +4156,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       var oggi=new Date(),y=oggi.getFullYear(),inc=pvIncassato(),so=SOGLIA||85000,p=+D.perc||0,N=nx(),M=mesi(),c=window.TS_C,ps=window.TS_SRV&&TS_SRV.ps;
       var face=document.querySelector('#sl1 .face.idle'),nome=String(D.nome||'').trim();
       var nasc=false;try{nasc=localStorage.getItem('ts_nascondi')==='1'}catch(e){}
-      var h='<div class="phTop"><div><h1 class="phT">'+(nome?'Ciao '+pvEsc(nome)+', ecco la tua situazione':'Ecco la tua situazione')+'</h1><p class="phS">Aggiornata oggi, '+oggi.getDate()+' '+MESI[oggi.getMonth()]+' '+y+'.</p></div>'+
-        '</div>'+
-        '<div class="phQ" role="group" aria-label="Azioni rapide"><button type="button" data-q="nuova">+ Nuova fattura</button><button type="button" data-q="in">Segna un incasso</button><button type="button" data-q="sc">Scadenze e F24</button><button type="button" data-q="g">Carica fatture</button></div>';
+      var h='<div class="phTop"><div><h1 class="phT">'+(nome?'Ciao '+pvEsc(nome)+', ecco la tua situazione':'Ecco la tua situazione')+'</h1></div>'+
+        '<p class="phS phDt">Aggiornata oggi, '+oggi.getDate()+' '+MESI[oggi.getMonth()]+' '+y+'</p></div>';
       if(N&&N.imp){var f24=c&&ps?'<a class="phBtn" href="/d/'+encodeURIComponent(c)+'/f24?data='+encodeURIComponent(ps)+'" target="_blank" rel="noopener" id="phF24a">Prepara l\'F24</a>':'';
         h+='<div class="phA">'+
           '<p><b>'+quando(N.giorni)+' paghi '+(N.label?'il '+pvEsc(N.label.replace(/^(il|lo|la)\s+/i,'')):'la prossima scadenza')+': '+pvEsc(N.imp)+'.</b> Vuoi vedere come ho calcolato l\'importo?</p>'+
