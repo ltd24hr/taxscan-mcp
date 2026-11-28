@@ -5,6 +5,7 @@
 .gsdic{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:#f4f6fd}
 .gsdic>div:first-child{flex:1 1 320px}
 .gsdic .gchk{margin-top:8px;font-size:14px}
+.gsdir{margin:0 0 12px!important}
 /* v110 dichiarazione guidata */
 .dprog{list-style:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0}
 .dprog li{min-width:0}
@@ -4279,6 +4280,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function sdiScarti(D){var S=G.sdi;if(!S||!S.attivo)return '';var L=D.fatture.filter(function(f){var x=sdiInv(f);return x&&(x.stato==='scartata'||x.stato==='errore')});if(!L.length)return '';
     return '<div class="gcard gwarn"><b>'+(L.length===1?'Una fattura è stata scartata dallo SDI':L.length+' fatture sono state scartate dallo SDI')+'</b>'+L.map(function(f){var x=sdiInv(f);return '<p>N. '+esc(f.numero)+'/'+esc(f.anno)+': '+esc(x.msg||x.testo)+'</p>'}).join('')+'<p>Una fattura scartata è come non emessa: correggila e rimandala entro 5 giorni, con lo stesso numero e la stessa data.</p></div>'}
   function sdiCard(){var S=G.sdi;if(!S)return '';
+    if(S.attivo&&S.abilitato)return S.residue!=null?'<p class="gnota gsdir">Invio allo SDI attivo: ti restano <b>'+S.residue+'</b> fatture su '+S.incluse+(S.fino?' fino al '+dIt(S.fino):'')+'.</p>':'';
+    if(!S.abilitato&&S.link)return '<div class="gcard gsdic"><div><b>'+(S.perche==='scaduto'?'L\'invio allo SDI è scaduto':'Manda le fatture allo SDI direttamente da qui')+'</b><p>Con un clic la fattura parte per l\'Agenzia delle Entrate e qui vedi se è arrivata o se è stata scartata, con il motivo. '+S.fatture_incluse+' fatture in 12 mesi, conservazione a norma per 10 anni inclusa: '+S.prezzo+' €, una volta sola.</p></div><div class="gbt"><a class="gbtn pri" href="'+esc(S.link)+'">'+(S.perche==='scaduto'?'Rinnova l\'invio':'Aggiungi l\'invio allo SDI')+'</a></div></div>';
     if(S.attivo)return '';
     if(S.abilitato)return '<div class="gcard gsdic"><div><b>Manda le fatture allo SDI direttamente da qui</b><p>Con un clic la fattura parte per il Sistema di Interscambio dell\'Agenzia delle Entrate e qui vedi se è stata consegnata o scartata. Le fatture inviate vanno anche in conservazione a norma per 10 anni.'+(S.prova?' <b>Ora siamo in prova: gli invii non arrivano davvero all\'Agenzia.</b>':'')+'</p>'+
       '<label class="gchk"><input type="checkbox" id="gSdiOk">Autorizzo TaxScan a trasmettere le mie fatture allo SDI tramite il suo intermediario (Openapi) e a conservarle a norma.</label></div><div class="gbt"><button type="button" class="gbtn pri" data-a="sdiattiva">Attiva l\'invio</button></div><div class="gerr" id="gSdiE" role="alert"></div></div>';

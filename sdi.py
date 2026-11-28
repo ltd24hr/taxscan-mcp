@@ -38,6 +38,8 @@ STATI = {
     "errore": "Non partita",
 }
 # codici delle notifiche SDI -> stato
+PREZZO = 59           # servizio aggiuntivo, 12 mesi, pagato per intero insieme a TaxScan
+FATTURE_INCLUSE = 100
 _NOTIFICHE = {"RC": "consegnata", "MC": "cassetto", "NS": "scartata", "AT": "cassetto", "DT": "consegnata"}
 _USO: dict = {}
 
@@ -113,7 +115,39 @@ def abilitato(c: str) -> tuple[bool, str]:
         return (True, "") if ok else (False, "in_arrivo")
     if pagamenti.attivo() and not pagamenti.pagato(c):
         return False, "serve_attivo"
-    return (True, "") if _stato(c).get("abbonato") else (False, "serve_servizio")
+    ab = _stato(c).get("abbonato")
+    if not ab:
+        return False, "serve_servizio"
+    if isinstance(ab, dict) and str(ab.get("fino_al") or "9999") < datetime.date.today().isoformat():
+        return False, "scaduto"
+    return True, ""
+
+
+def abbona(c: str, fino_al: str = "", rif: str = "") -> bool:
+    """Il servizio aggiuntivo e' stato pagato: 100 fatture per 12 mesi (fino alla scadenza di TaxScan, se c'e')."""
+    if not c or not _ID.match(c):
+        return False
+    s = _stato(c)
+    oggi = datetime.date.today()
+    if not fino_al:
+        try:
+            fino_al = oggi.replace(year=oggi.year + 1).isoformat()
+        except ValueError:
+            fino_al = oggi.replace(year=oggi.year + 1, day=28).isoformat()
+    s["abbonato"] = {"dal": oggi.isoformat(), "fino_al": fino_al, "incluse": FATTURE_INCLUSE, "usate": 0, "rif": (rif or "")[:80]}
+    _set("sdi/" + c, s)
+    try:
+        db.registra_evento("sdi_acquistato", c, {"fino_al": fino_al})
+    except Exception:
+        pass
+    return True
+
+
+def _residue(s: dict):
+    ab = s.get("abbonato")
+    if not isinstance(ab, dict):
+        return None   # in prova o attivato a mano: nessun tetto
+    return max(0, int(ab.get("incluse") or FATTURE_INCLUSE) - int(ab.get("usate") or 0))
 
 
 # ------------------------------------------------------------------ attivazione
@@ -212,6 +246,10 @@ def invia(c: str, fid: str, tipo: str = "fattura") -> dict:
     prima = s["invii"].get(fid) or {}
     if prima.get("stato") in ("inviata", "consegnata", "cassetto", "accettata"):
         return {"ok": False, "errore": "Questa fattura è già stata inviata."}
+    res = _residue(s)
+    if res is not None and res <= 0:
+        return {"ok": False, "errore": f"Hai usato tutte le {FATTURE_INCLUSE} fatture incluse quest'anno. Intanto puoi scaricare l'XML "
+                                       "e caricarlo gratis su «Fatture e corrispettivi»; scrivici per averne altre."}
     _USO[c] = uso + [ora]
     try:
         st, j = _chiama("POST", "/invoices_legal_storage" if s["conf"].get("conservazione") else "/invoices", xml=testo, timeout=40)
@@ -227,6 +265,8 @@ def invia(c: str, fid: str, tipo: str = "fattura") -> dict:
         return {"ok": False, "errore": "Non è partita: " + m, "stato": per_pagina(c)}
     s["invii"][fid] = {"tipo": tipo, "uuid": u, "stato": "inviata", "msg": "", "il": int(ora), "file": nome,
                        "tentativi": prima.get("tentativi", 0) + 1, "storia": (prima.get("storia") or [])[-5:] + [["inviata", int(ora)]]}
+    if isinstance(s.get("abbonato"), dict):
+        s["abbonato"]["usate"] = int(s["abbonato"].get("usate") or 0) + 1
     _set("sdi/" + c, s)
     _set("sdiuuid/" + u, {"c": c, "id": fid, "tipo": tipo})
     try:
@@ -353,8 +393,15 @@ def per_pagina(c: str) -> dict:
     s = _stato(c)
     inv = {k: {"stato": v.get("stato"), "testo": STATI.get(v.get("stato"), ""), "msg": v.get("msg", ""), "il": v.get("il"),
                "agg": v.get("agg"), "tipo": v.get("tipo", "fattura")} for k, v in s["invii"].items()}
+    ab = s.get("abbonato") if isinstance(s.get("abbonato"), dict) else {}
+    link = ""
+    if not ok and perche in ("serve_servizio", "scaduto"):
+        base = (os.environ.get("ACQUISTA_LINK_SOLO_SDI") or "").strip()
+        if base.startswith("https://"):
+            link = base + ("&" if "?" in base else "?") + "client_reference_id=" + c
     return {"abilitato": ok, "perche": perche, "attivo": bool(s["conf"].get("il")), "prova": in_prova(),
-            "dal": s["conf"].get("il"), "invii": inv}
+            "dal": s["conf"].get("il"), "invii": inv, "residue": _residue(s), "incluse": ab.get("incluse"), "fino": ab.get("fino_al"),
+            "prezzo": PREZZO, "fatture_incluse": FATTURE_INCLUSE, "link": link}
 
 
 def pdf_sdi(c: str, fid: str):

@@ -54,8 +54,8 @@ def _testimonianze() -> list[str]:
         return []
 
 
-def _link_acquisto(c: str, email: str) -> str:
-    base = (os.environ.get("ACQUISTA_LINK") or "").strip()
+def _link_acquisto(c: str, email: str, var: str = "ACQUISTA_LINK") -> str:
+    base = (os.environ.get(var) or "").strip()
     if not base.startswith("https://"):
         return "/prova" + (f"?c={_e(c)}&vai=g" if c else "")
     extra = {}
@@ -73,6 +73,18 @@ def pagina(c: str = "", email: str = "") -> str:
     email = email if re.fullmatch(r"[^@\s]{1,64}@[^@\s]{1,200}\.[^@\s]{2,}", email or "") else ""
     link = _link_acquisto(c, email)
     attivo = link.startswith("https://")
+    link_sdi = _link_acquisto(c, email, "ACQUISTA_LINK_SDI") if attivo else ""
+    sez_sdi = ""
+    if link_sdi.startswith("https://"):
+        sez_sdi = ('<label class="extra"><input type="checkbox" id="xSdi" data-base="' + _e(link) + '" data-sdi="' + _e(link_sdi) + '">'
+                   '<span><b>Aggiungi l\'invio delle fatture allo SDI</b><small>Mandi le fatture all\'Agenzia delle Entrate con un clic da TaxScan '
+                   'e vedi subito se sono arrivate. 100 fatture in 12 mesi, conservazione a norma per 10 anni inclusa.</small></span>'
+                   '<span class="num">+59 €</span></label>'
+                   '<script>(function(){var x=document.getElementById("xSdi");if(!x)return;x.onchange=function(){var on=x.checked;'
+                   'document.querySelectorAll("a.btn-acc").forEach(function(a){a.href=on?x.dataset.sdi:x.dataset.base;'
+                   'a.firstChild.nodeValue=on?"Attiva TaxScan + invio SDI a 106 € ":"Attiva TaxScan a 47 € "});'
+                   'var t=document.querySelector(".totale b");if(t)t.textContent=on?"106 €":"47 €";'
+                   'var m=document.querySelector(".mese");if(m)m.textContent=on?"Un solo pagamento per 12 mesi · nessun rinnovo automatico":"Meno di 4 € al mese · nessun rinnovo automatico"}})()</script>')
     video = _video_html(os.environ.get("ACQUISTA_VIDEO", ""))
     t = _testimonianze()
     sez_video = ("" if not video else
@@ -95,7 +107,7 @@ def pagina(c: str = "", email: str = "") -> str:
     nota = ('Pagamento sicuro con Stripe · ricevuta via email' if attivo else
             'Il pagamento online arriva a breve: intanto puoi iniziare gratis')
     return (PAGINA_HTML.replace("{{LINK}}", _e(link)).replace("{{PULSANTE}}", pulsante).replace("{{NOTA}}", nota)
-            .replace("{{VIDEO}}", sez_video).replace("{{TESTIMONIANZE}}", sez_t)
+            .replace("{{SDI}}", sez_sdi).replace("{{VIDEO}}", sez_video).replace("{{TESTIMONIANZE}}", sez_t)
             .replace("{{VAI_VIDEO}}", '<a class="video-link" href="#video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Guarda il video (20 min)</a>' if video else "")
             .replace(" €", "\u00a0€"))   # «47 €» non va mai a capo tra numero e simbolo
 
@@ -280,6 +292,10 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.025em;line-he
 }
 @media (max-width:420px){.foglio{padding:24px 20px 28px}.totale b{font-size:56px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.raggio{display:none}*{transition-duration:.01ms!important}}
+.extra{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;margin:14px 0 4px;padding:12px;border:1.5px solid #dfe4fb;border-radius:12px;background:#f7f8fe;cursor:pointer;text-align:left}
+.extra input{width:20px;height:20px;margin-top:2px;accent-color:#4355cc}
+.extra b{display:block;font-size:15px}.extra small{display:block;font-size:13px;line-height:1.45;color:#5a6378;margin-top:3px}
+.extra .num{font-weight:700;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -319,6 +335,7 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.025em;line-he
           <p><span>Prezzo pieno</span><s>589,00 €</s></p>
           <p class="sconto"><span>Offerta di lancio</span><span>−542,00 €</span></p>
         </div>
+        {{SDI}}
         <div class="totale"><span>Totale, una volta sola</span><b class="num">47 €</b></div>
         <p class="mese">Meno di 4 € al mese · nessun rinnovo automatico</p>
         <a class="btn btn-acc" href="{{LINK}}">{{PULSANTE}} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>

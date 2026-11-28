@@ -10,6 +10,9 @@ Il percorso:
 Si attiva da solo quando su Render c'e' ACQUISTA_LINK (il link di pagamento): senza, tutto resta aperto come prima.
 Su Render servono anche STRIPE_WEBHOOK_SECRET (la chiave «whsec_...» del webhook Stripe, evento checkout.session.completed).
 Nel Payment Link di Stripe conviene impostare, dopo il pagamento, il ritorno a  https://taxscan.it/prova?pagato=1
+Servizio aggiuntivo «Invio allo SDI» (59 EUR, 100 fatture, 12 mesi): ACQUISTA_LINK_SDI e' il Payment Link di TaxScan + SDI,
+ACQUISTA_LINK_SOLO_SDI quello del solo servizio (per chi ha gia' TaxScan); SDI_PAYMENT_LINKS e SDI_SOLO_PAYMENT_LINKS i loro
+id «plink_...», separati da virgola, per riconoscerli nel webhook.
 Chi paga in altro modo (bonifico) si attiva a mano: /admin/pagato?chiave=...&email=...  (oppure &c=...).
 """
 import datetime
@@ -379,8 +382,32 @@ def webhook_stripe(corpo: bytes, intestazione: str) -> tuple[int, dict]:
     if s.get("payment_status") not in ("paid", "no_payment_required"):
         return 200, {"ok": True, "in_attesa": True}
     email = ((s.get("customer_details") or {}).get("email") or s.get("customer_email") or "").strip().lower()
+    plink = str(s.get("payment_link") or "")
+    if plink and plink in _elenco("SDI_SOLO_PAYMENT_LINKS"):
+        # solo il servizio aggiuntivo di invio allo SDI, per chi ha gia' TaxScan: non allunga l'abbonamento
+        import sdi
+        c = str(s.get("client_reference_id") or "")
+        c = c if _ID.match(c) else _c_di_email(email)
+        if s.get("id") and _get("pagamento/" + str(s["id"])):
+            return 200, {"ok": True, "gia": True}
+        ok = bool(c) and sdi.abbona(c, scadenza(c), str(s.get("id") or ""))
+        if s.get("id"):
+            _set("pagamento/" + str(s["id"]), {"sdi": True, "c": c, "email": email})
+        if not ok:
+            print(f"pagamenti: servizio SDI pagato ma situazione non trovata ({email[:3]}...)")
+        return 200, {"ok": ok}
     esito = segna_pagato(str(s.get("client_reference_id") or ""), email, "stripe", (s.get("amount_total") or PREZZO * 100) / 100, str(s.get("id") or ""))
+    if esito.get("ok") and not esito.get("gia") and plink and plink in _elenco("SDI_PAYMENT_LINKS"):
+        try:
+            import sdi
+            sdi.abbona(esito.get("c") or "", esito.get("fino_al") or "", str(s.get("id") or ""))
+        except Exception as e:
+            print(f"pagamenti: servizio SDI non attivato: {e}")
     return 200, esito
+
+
+def _elenco(nome: str) -> list:
+    return [x.strip() for x in (os.environ.get(nome) or "").split(",") if x.strip()]
 
 
 def registra(mcp) -> None:
