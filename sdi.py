@@ -145,9 +145,16 @@ def attiva(c: str, conferma: bool) -> dict:
     try:
         st, j = _chiama("POST", "/business_registry_configurations",
                         {"fiscal_id": io["piva"], "name": nome[:120], "email": email, "apply_signature": False, "apply_legal_storage": True})
-        if st >= 400 and st != 409 and "exist" not in _messaggio(j).lower():
-            print(f"sdi: configurazione rifiutata {st} {_messaggio(j)}")
-            return {"ok": False, "errore": "L'attivazione non è andata a buon fine: riprova tra poco o scrivici."}
+        if st >= 400:
+            # 409 puo' voler dire "gia' configurata da noi" (va bene) o "registrata da un altro account" (no): controllo
+            st_g, _ = _chiama("GET", "/business_registry_configurations/" + io["piva"])
+            if st_g != 200:
+                m = _messaggio(j)
+                print(f"sdi: configurazione rifiutata {st} {m}")
+                if "another account" in m.lower():
+                    return {"ok": False, "errore": "La tua partita IVA risulta già collegata a un altro servizio che usa lo stesso intermediario. "
+                                                   "Scrivici: lo sistemiamo insieme."}
+                return {"ok": False, "errore": "L'attivazione non è andata a buon fine: riprova tra poco o scrivici."}
         segreto = os.environ.get("SDI_WEBHOOK_SECRET", "")
         if segreto:
             url = (os.environ.get("TAXSCAN_URL") or os.environ.get("PUBLIC_URL") or "https://taxscan.it").rstrip("/") + "/api/sdi/notifica"
