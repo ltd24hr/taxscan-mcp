@@ -3872,15 +3872,19 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   var _mpsay=say;say=function(){MP.xc=null;return _mpsay.apply(this,arguments)};
   function mpChips(on){var c=$('dbub').querySelector('.mpc');c.innerHTML='';if(!on)return;
     MPCHIPS.forEach(function(q,qi){var x=document.createElement('button');x.type='button';x.textContent=q[0];x.style.setProperty('--i',qi);mpPrev(x,q[0]);x.onclick=function(){tap('chip_fumetto');MP.qa=true;var qq=$('dbub').querySelector('.mpq');qq.textContent='«'+q[0]+'»';qq.hidden=false;showBub(q[1]());$('dbub').querySelector('.mpq').hidden=false};c.appendChild(x)})}
+  // v112: il fumetto non si apre mai da solo: solo dopo un tocco sull'avatar, sul fumetto o su qualcosa che chiede una spiegazione
+  var BUBT=0,BUBWL='#astab,#dbub,#mpbar,#aspanel,[data-ex],#eschip,#esg,#esq,#opts,[data-k],.gill,.phTo';
+  ['pointerdown','keydown'].forEach(function(ev){addEventListener(ev,function(e){var t=e.target;if(t&&t.closest&&t.closest(BUBWL))BUBT=Date.now()},{capture:true,passive:true})});
+  function bubOk(){return !$('dbub').hidden||Date.now()-BUBT<25000}window.__bubOk=bubOk;
   showBub=function(html,chips){var b=mpFrame(),t0=b.querySelector('.mpt');t0.innerHTML=html;t0.style.fontSize='';t0.scrollTop=0;MP.fk=null;MP.last=html;MP.typing=false;mpTalk(false);
-    if(!MP.qa)b.querySelector('.mpq').hidden=true;mpChips(!!chips);if(!chips)mpXChips();mpPh();b.hidden=false;placeBub()};
+    if(!MP.qa)b.querySelector('.mpq').hidden=true;mpChips(!!chips);if(!chips)mpXChips();mpPh();if(!bubOk())return;b.hidden=false;placeBub()};
   // il testo ancora da scrivere c'è già, invisibile: così il fumetto ha subito la misura giusta e il carattere si adatta una volta sola
   function mpNarr(el){var c=el.cloneNode(true),c2=el.cloneNode(true);[].slice.call(c.querySelectorAll('.gh')).forEach(function(x){x.remove()});
     [].slice.call(c2.querySelectorAll('.gh')).forEach(function(x){x.className='mpg'});
     var h=c.innerHTML,fin=!el.querySelector('.gh'),b=mpFrame(),t=b.querySelector('.mpt'),key=el.textContent;
     // l'utente ha chiuso il fumetto mentre scrivevo: quel testo non riapre il fumetto (uno nuovo sì)
     if(MP.stopKey&&key===MP.stopKey){MP.typing=false;return}MP.stopKey=null;MP.last=h;MP.typing=!fin;
-    t.innerHTML=fin?h:c2.innerHTML;b.querySelector('.mpq').hidden=!MP.qa;mpChips(false);mpXChips();mpPh();b.hidden=false;
+    t.innerHTML=fin?h:c2.innerHTML;b.querySelector('.mpq').hidden=!MP.qa;mpChips(false);mpXChips();mpPh();if(!bubOk()){MP.typing=false;return}b.hidden=false;
     if(MP.fk!==key){MP.fk=key;t.style.fontSize='';t.scrollTop=0}
     mpTalk(!fin);placeBub();if(fin)vsArm()}
   // il carattere si rimpicciolisce un poco se il testo non entra nel fumetto; se non basta, il fumetto scorre seguendo la scrittura
@@ -4882,4 +4886,17 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     setTimeout(function(){var b=o.querySelector('.nvgo')||o.querySelector('.nvx');b&&b.focus()},50)}
   setTimeout(apri,2500)})();
 </script>
+<script>
+/* v112: la Panoramica si apre toccando il logo TaxScan; nel menu laterale la voce non c'e' piu' (sul telefono resta nella barra in basso) */
+(function(){var h=document.getElementById('hdr');if(!h)return;var lg=h.querySelector('.logo'),nb=h.querySelector('nav button');if(!lg||!nb)return;
+  lg.setAttribute('role','link');lg.setAttribute('tabindex','0');lg.setAttribute('aria-label','TaxScan: vai alla Panoramica');lg.title='Vai alla Panoramica';
+  function vai(){try{if(typeof tap==='function')tap('logo_panoramica')}catch(e){}
+    if(nb.getAttribute('aria-current')&&window.__showView){window.__showView('p')}else nb.click();scrollTo(0,0)}
+  lg.addEventListener('click',vai);lg.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();vai()}});
+})();
+</script>
+<style>
+#hdr .logo{cursor:pointer;border-radius:8px}#hdr .logo:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (min-width:901px){html body #hdr nav button:first-child{display:none!important}}
+</style>
 </body></html>
