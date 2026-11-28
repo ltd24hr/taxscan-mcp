@@ -4301,9 +4301,10 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     sc:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3"/>',
     di:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 11h7M9 15h3"/><path d="M13 17.5l2 2 3.5-3.5"/>',
     ae:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>'};
-  var VOCI=[['fa','Fatture'],['cl','Clienti'],['in','Incassi'],['sc','Scadenze e F24'],['di','Dichiarazione'],['ae','Acquisti esteri']];
-  var gn=document.createElement('div');gn.id='gnav';gn.setAttribute('role','navigation');gn.setAttribute('aria-label','Gestione');
-  gn.innerHTML='<p class="gnt">Gestione</p>'+VOCI.map(function(v){return '<button type="button" data-g="'+v[0]+'"><svg class="nvi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[v[0]]+'</svg><span>'+v[1]+'</span></button>'}).join('');
+  var VOCI=[['sc','Scadenze e F24'],['di','Dichiarazione'],['ae','Acquisti esteri'],['fa','Fatture'],['cl','Clienti'],['in','Incassi']];
+  var gn=document.createElement('div');gn.id='gnav';gn.setAttribute('role','navigation');gn.setAttribute('aria-label','Tasse e gestione');
+  // v115: due gruppi, Tasse (scadenze, dichiarazione, acquisti esteri) e Gestione (fatture, clienti, incassi)
+  gn.innerHTML=VOCI.map(function(v,i){return (i===0?'<p class="gnt">Tasse</p>':i===3?'<p class="gnt">Gestione</p>':'')+'<button type="button" data-g="'+v[0]+'"><svg class="nvi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[v[0]]+'</svg><span>'+v[1]+'</span></button>'}).join('');
   nav.parentNode.insertBefore(gn,nav.nextSibling);
 
   // ---------- le viste
@@ -4923,7 +4924,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   var ai=document.getElementById('hdAiuto');h.insertBefore(pn,ai||null);
   var dove=null;
   function layout(){var pc=innerWidth>900;if(pc===dove)return;dove=pc;
-    if(pc){rn.appendChild(by('g'));rn.appendChild(by('b'));var t=gn.querySelector('.gnt');gn.insertBefore(by('t'),t?t.nextSibling:gn.firstChild);pn.appendChild(by('f'))}
+    if(pc){rn.insertBefore(by('t'),rn.firstChild);rn.appendChild(by('g'));rn.appendChild(by('b'));pn.appendChild(by('f'))}
     else B.forEach(function(b){nav.appendChild(b)})}
   layout();addEventListener('resize',layout);
   // le voci del gruppo Gestione si spengono quando si apre una sezione classica, e viceversa
