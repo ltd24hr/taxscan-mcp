@@ -2382,10 +2382,10 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function oEs(){return OT.inv.some(function(v){return v.esempio})}
   function oEsempio(){var main=(typeof OTMAIN!=='undefined'&&OTMAIN&&OTMAIN.nome)||'Consulenza';
     OT.inv=[{nome:'Fattura di esempio',tipo:'',url:'',ok:true,motivo:'',esempio:true,
-      righe:[{testo:main+': attività principale per il cliente',importo:1800},{testo:'Creazione e aggiornamento del sito web del cliente',importo:900},{testo:'Corso di formazione al personale del cliente sull\'uso degli strumenti',importo:300}],
+      righe:[{testo:main+': attività principale per il cliente',importo:2100},{testo:'Creazione e aggiornamento del sito web del cliente',importo:600},{testo:'Configurazione del gestionale e del CRM del cliente',importo:300}],
       ctl:{numero:'1',data:''},clNome:'Cliente di esempio Srl',importo:3000,capito:true,attivita:main,usa:true,nonFatt:false,cliente:{tipo:'azienda',paese:'IT'},anomalie:[],det:'',fonte:'fattura'}];
     OT.done={};OT.micro=null;OT.scelte={};OT.peso={};oRender();
-    say('Ecco una <b>fattura di esempio</b>: lavoro principale, un sito web e un corso di formazione. Segui il percorso come con una tua fattura: alla fine vedi quanto si risparmia. Quando vuoi, <b>carica le tue</b> per il tuo risparmio vero.')}
+    say('Ecco una <b>fattura di esempio</b>: lavoro principale, un sito web e la configurazione dei programmi del cliente. Segui il percorso come con una tua fattura: alla fine vedi quanto si risparmia. Quando vuoi, <b>carica le tue</b> per il tuo risparmio vero.')}
   function oSave(){var id=oPid();if(!id||!OT.inv.length||oEs())return;var d=PRO&&PRO.v===1?PRO:{v:1,emit:null,extra:[],desc:'',spec:'',cod:null};
     d.ts=new Date().toISOString();OT.sin=oSin();d.sin=OT.sin;d.done1=!!OT.done[1];
     d.inv=OT.inv.map(function(v){return {nome:v.nome,ok:v.ok,usa:v.usa!==false,capito:!!v.capito,attivita:v.attivita||'',risp:v.risp||'',chiesto:!!v.risp,importo:v.importo||0,fonte:v.fonte||(v.capito?'fattura':'da chiedere'),
@@ -2584,7 +2584,15 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     say(nd?'Grazie, ne terrò conto. <b>Avvio l\'analisi della prestazione.</b>':'Va bene. <b>Avvio l\'analisi della prestazione</b> con i dati della fattura.');
     timers.push(setTimeout(function(){oRender();oAnalizza('')},reduce?0:900))}
   // ---- passo 2: l'analisi con l'IA (Claude Opus 5.5 su OpenRouter, lato server)
-  function oAnalizza(testo){if(OT.busy)return;OT.busy=true;oChipsP(null);OT.errore='';oRender();
+  // v126: l'esempio ha domande e risultato fissi e prudenti (niente IA): si apre subito e da' sempre lo stesso risparmio credibile
+  function oEsFisso(){var cp=typeof CCOEF==='number'?CCOEF:.78;if(cp<=.67)return false;
+    var main=(typeof OTMAIN!=='undefined'&&OTMAIN&&OTMAIN.nome)||'Consulenza',t=Date.now().toString(36);
+    var it=[{id:'mes1'+t,nome:'Creare e aggiornare il sito web del cliente',descrizione:'La parte tecnica del sito: costruirlo, aggiornarlo, metterlo online.',collegamento:'È già nella fattura: è un lavoro tecnico, diverso dal lavoro principale.',fattura:'f0',categoria:'Servizi informatici',codice_ateco:'62.01.00',coefficiente:.67,gruppo:'Altre attività economiche',riga_fattura:'Realizzazione e aggiornamento tecnico del sito web aziendale',attenzione:'Vale per la parte tecnica. Decidere cosa scrivere nel sito resta lavoro principale.',dichiarata:false,domanda:'Il sito web del cliente lo costruisci e aggiorni tu, anche nella parte tecnica?'},
+      {id:'mes2'+t,nome:'Configurare il gestionale e il CRM del cliente',descrizione:'Impostare utenti, campi e automazioni nei programmi che usa il cliente.',collegamento:'È nella fattura: è un lavoro pratico sui programmi, non consulenza.',fattura:'f0',categoria:'Servizi informatici',codice_ateco:'62.09.09',coefficiente:.67,gruppo:'Altre attività economiche',riga_fattura:'Configurazione degli strumenti software aziendali (utenti, flussi di lavoro, automazioni)',attenzione:'',dichiarata:false,domanda:'Il gestionale o il CRM del cliente lo configuri tu?'}];
+    OT.micro={items:it,principale:{descrizione:main,codice_ateco:(OTMAIN&&OTMAIN.cod)||'',coefficiente:cp},sintesi:'Nella fattura il lavoro principale resta la parte più grande. Sito web e configurazione dei programmi sono lavori tecnici: per il fisco hanno un coefficiente più basso.',oss:[],perf:[],cp:cp,modello:'esempio'};
+    OT.domanda=null;OT.qfatta=true;OT.qi=0;OT.qbase=0;OT.qpeso=null;OT.scelte={};OT.peso={};OT.errore='';OT.det2=it[0].id;
+    tap('ott_esempio_fisso');oRender();oP2Msg();return true}
+  function oAnalizza(testo){if(OT.busy)return;if(!testo&&oEs()&&oEsFisso())return;OT.busy=true;oChipsP(null);OT.errore='';oRender();
     var msgs=['Sto guardando cosa hai fatto e per chi…','Scompongo il lavoro nelle sue fasi concrete…','Per ogni fase cerco la categoria ufficiale e il suo coefficiente…','Controllo Ordine, cassa, INPS e Camera di Commercio…','Quasi fatto: scrivo le righe di fattura d\'esempio…'];
     var k=0;say(msgs[0]);var iv=setInterval(function(){k++;if(k<msgs.length&&OT.busy)say(msgs[k]);else clearInterval(iv)},reduce?2000:9000);
     var gia=OT.micro&&testo?OT.micro.items.filter(function(m){return OT.scelte[m.id]}).map(function(m){return m.nome}):[];
