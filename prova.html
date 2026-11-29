@@ -4099,7 +4099,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       try{PV.incx.forEach(function(x){var d=String(x.d||'');if(d.slice(0,4)!==String(y))return;var mm=+d.slice(5,7)-1;if(mm>=0&&mm<=m){v[mm]+=x.e||0;n++}})}catch(e){}
       return {v:v,n:n,m:m}}
     function quando(g){return g==null?'':g<=0?'Oggi':g===1?'Domani':'Tra '+g+' giorni'}
-    function phMese(M,i,p){var x=M.v[i]||0;return '<b>'+MESI[i].charAt(0).toUpperCase()+MESI[i].slice(1)+'</b>: '+pvEur(x)+' incassati, circa <b>'+pvEur(x*p/100)+'</b> di tasse e contributi da mettere da parte. Ogni 100 € incassati, '+p+' € vanno al fisco. Tocca un mese per vederlo.'}
+    function phMese(M,i,p){var x=M.v[i]||0;return '<b>'+MESI[i].charAt(0).toUpperCase()+MESI[i].slice(1)+'</b>: '+pvEur(x)+' incassati, circa <b>'+pvEur(x*p/100)+'</b> di tasse e contributi da mettere da parte. Tocca un mese per vederlo.'}
     // copertura: quanto hai gia' messo da parte rispetto alla rata che arriva
     function phCop(N){var tg=0,s=0;try{tg=pvTarget();s=pvSal()}catch(e){}if(!(tg>0))return '';
       var cp=Math.min(100,Math.round(s*100/tg)),manca=Math.max(0,tg-s),g=N&&N.giorni!=null?N.giorni:null,sett=g!=null?Math.max(1,Math.ceil(g/7)):0,t;
@@ -4146,7 +4146,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       var pr=Math.round((im+co)*100/tot);
       return '<div class="phTo"><svg viewBox="0 0 42 42" class="phToS" role="img" aria-label="Su 100 € incassati, circa '+pr+' vanno in imposta e contributi">'+arc+'<text x="21" y="20.5" text-anchor="middle" class="phToN">'+(100-pr)+'%</text><text x="21" y="26" text-anchor="middle" class="phToL">ti resta</text></svg>'+
         '<div class="phToD"><p class="phToH">Dove vanno i tuoi incassi del '+y+'</p>'+V.map(function(v){return '<div class="phToR"><i style="background:'+v[2]+'"></i><span>'+v[0]+'</span><b>'+pvEur(v[1])+'</b></div>'}).join('')+
-        '<p class="phNote" style="font-size:13px;margin-top:6px">Stima su quanto hai incassato finora. Ogni 100 € incassati, circa '+pr+' € vanno al fisco.</p></div></div>'}
+        '<p class="phNote" style="font-size:13px;margin-top:6px">Stima su quanto hai incassato finora.</p></div></div>'}
     // con e senza: le scadenze dei prossimi 12 mesi come picchi, e la stessa cifra divisa in rate mensili
     function phCs(){var L=window.TS_SC||[],m3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],t=new Date(),v=[0,0,0,0,0,0,0,0,0,0,0,0],tot=0;
       L.forEach(function(x){var p=String(x.d||'').toLowerCase().split(' ');if(p.length<3)return;var mm=m3.indexOf(p[1].slice(0,3)),yy=+p[2];if(mm<0||!yy)return;
