@@ -3596,7 +3596,9 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     var di=document.querySelector('#slD [data-ex=ds_inc] b');if(di)di.textContent=pvEur(INCASSATO)}
   function pvNorm(){return ((window.TS_SRV&&window.TS_SRV.norm)||[]).filter(function(n){return n&&n.t})}
   function pvNormNuova(){var n=pvNorm()[0];if(!n)return null;var g=(Date.now()-new Date(n.d).getTime())/864e5;return g<=60&&!(PV.visti||{})[n.id]?n:null}
-  function pvAcceso(k){if(k==='vNorm'&&!(k in PV.on))return !!pvNormNuova();if(k in PV.on)return !!PV.on[k];var b=PVL.filter(function(x){return x.k===k})[0];return b?!!b.on:true}
+  // v118: blocchi tolti perche' doppioni (incasso -> Incassi, salvadanaio -> riquadro Prossima scadenza, netto -> ciambella, scadenze -> Scadenze e F24)
+  var PVVIA={vInc:1,vSal:1,slC_2:1,slC_3:1};
+  function pvAcceso(k){if(PVVIA[k])return false;if(k==='vNorm'&&!(k in PV.on))return !!pvNormNuova();if(k in PV.on)return !!PV.on[k];var b=PVL.filter(function(x){return x.k===k})[0];return b?!!b.on:true}
   // ---- numeri
   function pvNum(s){return parseFloat(String(s||'').replace(/\./g,'').replace(',','.').replace(/[^\d.-]/g,''))||0}
   function pvEur(v){var n=Math.round(v||0),neg=n<0;return (neg?'−':'')+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €'}
@@ -3761,7 +3763,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   // ---- il "+": consiglia 2-3 blocchi con il motivo, poi il catalogo piccolo
   function pvMotivi(){var out=[],pc=Math.round(pvIncassato()*100/SOGLIA),tdn=(typeof TD!=='undefined'?TD.l:[]).filter(function(t){return !t.fatto}).length,
       nf=(OT.inv||[]).filter(function(f){return (f.ctl||{}).data&&String(f.ctl.data).slice(0,4)===String(new Date().getFullYear())}).length,nb=BD.filter(function(b){return !BP.ok[b.id]&&!BP.no[b.id]}).length;
-    function m(k,s,why){if(!pvAcceso(k))out.push({k:k,s:s,why:why})}
+    function m(k,s,why){if(!PVVIA[k]&&!pvAcceso(k))out.push({k:k,s:s,why:why})}
     m('slSo',pc>=70?95:40,pc>=70?'Hai già incassato il '+pc+'% della soglia: meglio tenerla d\'occhio.':'Per sapere sempre quanto puoi ancora incassare restando nel forfettario.');
     m('vSal',75,'Mancano '+pvGiorni()+' giorni alla scadenza: ti dice quanto mettere via a settimana.');
     m('vInc',70,'È il modo più veloce per sapere quanto tenere da parte a ogni incasso.');
@@ -3777,7 +3779,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function pvPiu(){var n=pvConsigli().length,e=$('pvpn');if(e)e.textContent=n?(n===1?'Te ne consiglio uno':'Te ne consiglio '+n):'Scegli cosa vedere'}
   function pvMetti(k,on){PV.on[k]=!!on;pvPut(PV);tap('pv_'+(on?'aggiungi':'togli')+'_'+k);pvTutti();
     if(on){var el=document.querySelector('[data-wk="'+k+'"]')||$(k);if(el)setTimeout(function(){try{el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}catch(e){}el.classList.add('pvnew');setTimeout(function(){el.classList.remove('pvnew')},1600)},250)}}
-  function pvPannello(){var o=$('pvmod');if(o)o.remove();var c=pvConsigli(),tutti=PVL.concat(PVV);
+  function pvPannello(){var o=$('pvmod');if(o)o.remove();var c=pvConsigli(),tutti=PVL.concat(PVV).filter(function(b){return !PVVIA[b.k]});
     var h='<h3>Aggiungi un blocco</h3>'+(c.length?'<p class="pvs">Te ne consiglio '+(c.length===1?'uno':c.length)+', in base alla tua situazione.</p><div class="pvcons">'+c.map(function(x){return '<div class="pvcard"><b>'+pvTit(x.k)+'</b><p>'+x.why+'</p><button class="pvgo pvsm" data-add="'+x.k+'">Aggiungi</button></div>'}).join('')+'</div>':'<p class="pvs">La tua Panoramica ha già quello che ti serve adesso. Puoi comunque scegliere qui sotto.</p>')+
       '<h4>Tutti i blocchi</h4><div class="pvall">'+tutti.map(function(b){var on=pvAcceso(b.k);return '<div class="pvli"><span><b>'+b.t+'</b><small>'+b.d+'</small></span><button class="'+(on?'pvoffb':'pvonb')+'" data-'+(on?'del':'add')+'="'+b.k+'">'+(on?'Togli':'Aggiungi')+'</button></div>'}).join('')+'</div>';
     o=document.createElement('div');o.id='pvmod';o.className='tdov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Aggiungi un blocco');
@@ -3790,7 +3792,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   // Marcello sa consigliare un blocco, se glielo si chiede
   window.__pvConsiglio=function(){var c=pvConsigli()[0];return c?'Ti consiglio <b>'+pvTit(c.k)+'</b>: '+c.why.charAt(0).toLowerCase()+c.why.slice(1)+' Lo aggiungi toccando <b>+</b> in fondo alla Panoramica.':'La tua Panoramica ha già quello che ti serve adesso. Se cambia qualcosa, te lo dico io.'};
   // ---- Scadenze vive dentro la Panoramica: chi chiede «Scadenze» arriva al blocco delle date
-  (function(){var _sv=showView;showView=function(v){if(v!=='s')return _sv.apply(this,arguments);_sv('p');
+  (function(){var _sv=showView;showView=function(v){if(v!=='s')return _sv.apply(this,arguments);if(window.__gestione){window.__gestione('sc');return}_sv('p');
       setTimeout(function(){var el=document.querySelector('[data-wk="slC_3"]');if(!el)return;if(!pvAcceso('slC_3'))pvMetti('slC_3',true);try{el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}catch(e){}el.classList.add('pvnew');setTimeout(function(){el.classList.remove('pvnew')},1600)},300)};
     window.__showView=showView})();
   // si aggiorna quando arrivano fatture, passi, agevolazioni
@@ -3976,7 +3978,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     'Come posso pagare?':{a:'Con il modello F24, dalla tua banca. Tocca <b>Prepara l\'F24</b> nel blocco della prossima scadenza: ti preparo le righe con codici e importi da ricopiare. Sono stime: controllale prima di pagare.',n:[]},
     'Da dove arriva questa cifra?':{a:function(){return EX.d1||'Sono il 2° acconto: imposta più contributi, calcolati sui tuoi incassi.'},n:['Posso cambiare i numeri?']},
     'Posso cambiare i numeri?':{a:'Sono stime sui tuoi dati. Se cambiano gli incassi cambiano anche loro: per questo conviene ricontrollarli ogni tanto.',n:[]},
-    'Dove ritrovo le scadenze?':{a:'Qui in <b>Panoramica</b>: il blocco <b>Prossime scadenze</b> le mette in ordine. Se lo allarghi tirando l\'angolo, vedi anche imposta e contributi di ogni data.',n:['Sono cifre vere?']},
+    'Dove ritrovo le scadenze?':{a:'Nella barra a sinistra, sotto <b>Tasse</b>: <b>Scadenze e F24</b> le mette in ordine, con imposta e contributi di ogni data. La prossima la vedi anche qui in Panoramica, nel riquadro giallo.',n:['Sono cifre vere?']},
     'Sono cifre vere?':{a:'Sono stime sui tuoi incassi e sulla tua attività. Diventano più precise quando carichi le fatture.',n:[]},
     'Cos\'è la soglia degli 85.000 €?':{a:'È il massimo che puoi incassare in un anno restando nel forfettario. Se la superi esci dal regime dall\'anno dopo; oltre i 100.000 € esci subito, nello stesso anno.',n:['Come la tengo sotto controllo?']},
     'Come la tengo sotto controllo?':{a:'Te la guardo io mentre fatturi e ti avviso quando ti avvicini.',n:[]},
