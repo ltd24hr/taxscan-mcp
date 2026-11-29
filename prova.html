@@ -1005,6 +1005,20 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 #pvHero .phEye{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer}
 #pvHero .phEye[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 /* v122: telefono, spazi ottimizzati */
+#mcat{display:none}
+@media (max-width:900px){
+  html body #gnav{display:none!important}
+  #mcat{display:block;width:100%;margin:10px 0 2px}
+  #mcat .mcR{display:flex;gap:6px}
+  #mcat .mcB{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:7px 8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;cursor:pointer}
+  #mcat .mcB svg{transition:transform .2s;flex:none}
+  #mcat .mcB[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+  #mcat .mcB[aria-expanded=true] svg{transform:rotate(180deg)}
+  #mcat .mcB.cur{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+  #mcat .mcP{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  #mcat .mcP[hidden]{display:none}
+  #mcat .mcP button{font:inherit;font-size:14px;font-weight:600;padding:9px 12px;border-radius:10px;border:0;background:#f2f4fb;color:var(--ink);cursor:pointer}
+}
 @media (max-width:600px){
   #hdr .sxtag{display:none}
   #pvHero{gap:12px!important}
@@ -4981,6 +4995,23 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   setTimeout(function(){var st=null;try{st=sessionStorage.getItem('astpos')}catch(e){}if(st||innerWidth<=900||!window.__putDot)return;var dy=window.__dockY();if(dy!=null)window.__putDot(window.__dockX(),dy,false)},400);
   try{localStorage.removeItem('ts_nascondi')}catch(e){}
   window.__vai=function(k){if(/^(fa|cl|in|sc|di|ae)$/.test(k)){window.__gestione&&window.__gestione(k);return}var b=by(k);if(b)b.click()};
+  // v123: sul telefono, al posto della fila di pulsanti, tre categorie con la freccetta: al tocco si aprono le loro sezioni
+  (function(){
+    var CAT=[['ri','Risparmio',[['g','Ottimizzazione fiscale'],['b','Bandi e agevolazioni']]],['ta','Tasse',[['sc','Scadenze e F24'],['di','Dichiarazione'],['ae','Acquisti esteri']]],['ge','Gestione',[['fa','Fatture'],['cl','Clienti'],['in','Incassi']]]];
+    var V='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    var mc=document.createElement('div');mc.id='mcat';
+    mc.innerHTML='<div class="mcR" role="group" aria-label="Sezioni">'+CAT.map(function(c){return '<button type="button" class="mcB" data-c="'+c[0]+'" aria-expanded="false" aria-controls="mcP">'+c[1]+V+'</button>'}).join('')+'</div><div class="mcP" id="mcP" hidden></div>';
+    gn.parentNode.insertBefore(mc,gn);
+    var P=mc.querySelector('.mcP'),BB=[].slice.call(mc.querySelectorAll('.mcB')),aperta='';
+    function chiudi(){aperta='';P.hidden=true;BB.forEach(function(b){b.setAttribute('aria-expanded','false')})}
+    function segna(c){BB.forEach(function(b){b.classList.toggle('cur',b.dataset.c===c)})}
+    BB.forEach(function(b){b.onclick=function(){var c=b.dataset.c;if(aperta===c){chiudi();return}aperta=c;var cat=CAT.filter(function(x){return x[0]===c})[0];
+      P.innerHTML=cat[2].map(function(v){return '<button type="button" data-k="'+v[0]+'">'+v[1]+'</button>'}).join('');P.hidden=false;
+      BB.forEach(function(x){x.setAttribute('aria-expanded',x===b?'true':'false')});
+      [].forEach.call(P.querySelectorAll('[data-k]'),function(x){x.onclick=function(){chiudi();segna(c);try{tap('menu_'+x.dataset.k)}catch(e){}window.__vai(x.dataset.k)}})}});
+    document.addEventListener('click',function(e){if(aperta&&!mc.contains(e.target))chiudi()});
+    B.forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.nav;segna(k==='g'||k==='b'?'ri':'')})});
+  })();
   window.__aiutoVoci=function(){return [['Apri le guide',function(){window.__aiuto&&window.__aiuto()}],['Fatture',function(){window.__vai('fa')}],['Scadenze e F24',function(){window.__vai('sc')}],['Ottimizzazione fiscale',function(){window.__vai('g')}],['Incassi',function(){window.__vai('in')}],['Profilo',function(){window.__vai('f')}]]};
   window.__aiutoChip=function(){setTimeout(function(){window.__xchips&&window.__xchips(window.__aiutoVoci())},60);return 'Ti porto dove vuoi. Le <b>guide</b> spiegano le regole del forfettario in parole semplici; oppure scegli una pagina.'};
 })();
