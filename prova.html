@@ -4158,7 +4158,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       var nasc=false;try{nasc=localStorage.getItem('ts_nascondi')==='1'}catch(e){}
       var h='<div class="phTop"><div><h1 class="phT">'+(nome?'Ciao '+pvEsc(nome)+', ecco la tua situazione':'Ecco la tua situazione')+'</h1></div>'+
         '<p class="phS phDt">Aggiornata oggi, '+oggi.getDate()+' '+MESI[oggi.getMonth()]+' '+y+'</p></div>';
-      if(N&&N.imp){var f24=c&&ps?'<a class="phBtn" href="/d/'+encodeURIComponent(c)+'/f24?data='+encodeURIComponent(ps)+'" target="_blank" rel="noopener" id="phF24a">Prepara l\'F24</a>':'';
+      // v117: la barra compare solo nell'ultima settimana prima della scadenza; l'F24 si prepara dal riquadro Prossima scadenza
+      if(N&&N.imp&&N.giorni<=7){var f24='';
         h+='<div class="phA">'+
           '<p><b>'+quando(N.giorni)+' paghi '+(N.label?'il '+pvEsc(N.label.replace(/^(il|lo|la)\s+/i,'')):'la prossima scadenza')+': '+pvEsc(N.imp)+'.</b> Vuoi vedere come ho calcolato l\'importo?</p>'+
           '<div class="phB"><button type="button" class="phBtn pri" data-ex="next">Mostrami il calcolo</button>'+f24+'</div></div>'}
