@@ -1010,6 +1010,8 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 .phX:hover,.pvX:hover{background:rgba(18,36,82,.12);color:var(--ink)}
 #stage>.vivo{position:relative}#stage>.vivo>.pvX{opacity:.55}#stage>.vivo:hover>.pvX,#stage>.vivo>.pvX:focus{opacity:1}
 #mcat{display:none}
+@media (min-width:901px){#navFa{display:none!important}}
+@media (max-width:900px){html body #hdr nav button[data-nav=g],html body #hdr nav button[data-nav=b]{display:none!important}#hdr nav #navFa{order:2}}
 @media (max-width:900px){
   html body #gnav{display:none!important}
   #mcat{display:block;width:100%;margin:10px 0 2px}
@@ -5021,6 +5023,11 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       [].forEach.call(P.querySelectorAll('[data-k]'),function(x){x.onclick=function(){chiudi();segna(c);try{tap('menu_'+x.dataset.k)}catch(e){}window.__vai(x.dataset.k)}})}});
     document.addEventListener('click',function(e){if(aperta&&!mc.contains(e.target))chiudi()});
     B.forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.nav;segna(k==='g'||k==='b'?'ri':'')})});
+    // v125: nella barra in basso del telefono, Fatture al posto di Risparmio e Bandi (ora nella freccetta in alto)
+    var fb=document.createElement('button');fb.type='button';fb.id='navFa';
+    fb.innerHTML='<svg class="nvi" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg><span class="nvl">Fatture</span><span class="nvs" aria-hidden="true">Fatture</span>';
+    nav.appendChild(fb);fb.onclick=function(){try{tap('barra_fatture')}catch(e){}segna('ge');window.__vai('fa')};
+    var gfa=document.getElementById('gv_fa');if(gfa)new MutationObserver(function(){if(gfa.hidden)fb.removeAttribute('aria-current');else{fb.setAttribute('aria-current','page');B.forEach(function(b){b.removeAttribute('aria-current')})}}).observe(gfa,{attributes:true,attributeFilter:['hidden']});
   })();
   window.__aiutoVoci=function(){return [['Apri le guide',function(){window.__aiuto&&window.__aiuto()}],['Fatture',function(){window.__vai('fa')}],['Scadenze e F24',function(){window.__vai('sc')}],['Ottimizzazione fiscale',function(){window.__vai('g')}],['Incassi',function(){window.__vai('in')}],['Profilo',function(){window.__vai('f')}]]};
   window.__aiutoChip=function(){setTimeout(function(){window.__xchips&&window.__xchips(window.__aiutoVoci())},60);return 'Ti porto dove vuoi. Le <b>guide</b> spiegano le regole del forfettario in parole semplici; oppure scegli una pagina.'};
