@@ -1160,6 +1160,7 @@ nav button:focus-visible,.again:focus-visible{outline:3px solid var(--accent);ou
 .fc .face{width:96px;height:auto;display:block}
 .s3{margin-top:30px;min-height:70vh}
 .link{color:var(--accent);font-weight:700}
+#again{display:none!important}#pfAgain{display:block;margin:24px 0 8px}
 .again{margin-top:40px;font:inherit;font-weight:700;font-size:14px;color:var(--ink2);background:var(--surface);border:2px solid var(--line);padding:10px 16px;cursor:pointer}
 @media (max-width:640px){.fc,.fc .face{width:68px}.bub{font-size:15px}.big{font-size:44px}}
 @media (prefers-reduced-motion:reduce){.fade{transition:none}.caret::after{animation:none}}
@@ -1584,6 +1585,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     <div id="pflist"></div>
     <div id="pfcomm" hidden></div>
     <button id="pfok">Sì, sono giusti</button>
+    <button class="again" id="pfAgain" type="button">Rivedi la sequenza dall'inizio</button>
     <p class="pfn">Se vuoi cancellare i tuoi dati o scaricarli, scrivimelo qui sotto: te lo preparo.</p>
   </div>
   <div id="tview" hidden>
@@ -3598,7 +3600,9 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function pvNorm(){return ((window.TS_SRV&&window.TS_SRV.norm)||[]).filter(function(n){return n&&n.t})}
   function pvNormNuova(){var n=pvNorm()[0];if(!n)return null;var g=(Date.now()-new Date(n.d).getTime())/864e5;return g<=60&&!(PV.visti||{})[n.id]?n:null}
   // v118: blocchi tolti perche' doppioni (incasso -> Incassi, salvadanaio -> riquadro Prossima scadenza, netto -> ciambella, scadenze -> Scadenze e F24)
-  var PVVIA={vInc:1,vSal:1,slC_2:1,slC_3:1,slSo:1};
+  var PVVIA={vInc:1,vSal:1,slC_2:1,slC_3:1,slSo:1,slD:1};
+  // v120: «Cosa so di te» e' gia' nel Profilo (Attivita' e tasse); «Rivedi la sequenza» si fa dal Profilo
+  (function(){var b=$('pfAgain');if(b)b.onclick=function(){tap('profilo_rivedi');window.__showView&&window.__showView('p');setTimeout(function(){var a=$('again');if(a)a.click()},60)}})();
   function pvAcceso(k){if(PVVIA[k])return false;if(k==='vNorm'&&!(k in PV.on))return !!pvNormNuova();if(k in PV.on)return !!PV.on[k];var b=PVL.filter(function(x){return x.k===k})[0];return b?!!b.on:true}
   // ---- numeri
   function pvNum(s){return parseFloat(String(s||'').replace(/\./g,'').replace(',','.').replace(/[^\d.-]/g,''))||0}
