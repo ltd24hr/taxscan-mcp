@@ -1004,6 +1004,27 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 #pvHero .phTop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 #pvHero .phEye{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer}
 #pvHero .phEye[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+/* v122: telefono, spazi ottimizzati */
+@media (max-width:600px){
+  #hdr .sxtag{display:none}
+  #pvHero{gap:12px!important}
+  #pvHero h1.phT{font-size:21px;line-height:1.2}
+  #pvHero .phDt{font-size:12.5px;margin-top:2px}
+  #pvHero .phRis{padding:12px 14px;gap:10px;border-radius:14px}#pvHero .phRis p{font-size:14px}#pvHero .phRisK{font-size:11px}
+  #pvHero .phRis .phBtn,#pvHero .phA .phBtn{font-size:14px;padding:8px 14px;min-height:40px}
+  #pvHero .phA{padding:12px 14px;gap:10px;border-radius:14px}#pvHero .phA p{font-size:14px}
+  #pvHero .phR{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+  #pvHero .phR .phNote{font-size:13.5px}
+  #pvHero .phSc .phN{font-size:22px}
+  #pvHero .phSc .phSalR{flex-direction:row!important;gap:8px}#pvHero .phSc .phSalR input{flex:1;min-width:0}
+  #pvHero .phTo{flex-direction:row!important;align-items:center;gap:14px;padding-top:12px!important}
+  #pvHero .phToS{width:92px!important;height:92px!important;flex:none}
+  #pvHero .phTo>div{flex:1;min-width:0}
+  #pvHero .csCh{height:56px}
+  #pvHero .phC{padding:12px 14px}
+  html.settled #stage>*{height:auto!important}
+  #stage .pvpiu .pvpb{padding:12px 14px}
+}
 /* v116: data in alto a destra, niente azioni rapide (sono gia' nelle loro sezioni) */
 #pvHero .phDt{margin:10px 0 0;white-space:nowrap;font-size:14px;color:var(--mute,#8a93ad);flex:none}
 @media (max-width:700px){#pvHero .phTop{flex-wrap:wrap;gap:0}#pvHero .phDt{margin-top:4px;flex-basis:100%}}
