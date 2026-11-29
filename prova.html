@@ -1005,6 +1005,10 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 #pvHero .phEye{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer}
 #pvHero .phEye[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 /* v122: telefono, spazi ottimizzati */
+#pvHero .phRis,#pvHero .phA{position:relative;padding-right:44px}
+.phX,.pvX{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(18,36,82,.06);color:var(--ink2);font-size:13px;line-height:28px;text-align:center;cursor:pointer;padding:0;z-index:2}
+.phX:hover,.pvX:hover{background:rgba(18,36,82,.12);color:var(--ink)}
+#stage>.vivo{position:relative}#stage>.vivo>.pvX{opacity:.55}#stage>.vivo:hover>.pvX,#stage>.vivo>.pvX:focus{opacity:1}
 #mcat{display:none}
 @media (max-width:900px){
   html body #gnav{display:none!important}
@@ -3787,6 +3791,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function pvRender(k){var el=$(k);if(!el||!PVR[k])return;var on=pvAcceso(k);el.classList.toggle('pvoff',!on);if(!on)return;
     var a=document.activeElement,keep=a&&el.contains(a)&&a.tagName==='INPUT'?{id:a.id,v:a.value}:null;
     try{PVR[k](el)}catch(e){}
+    // v124: ogni blocco si toglie con la x (si rimette dal +)
+    if(!el.querySelector(':scope > .pvX')){var bx=document.createElement('button');bx.type='button';bx.className='pvX';bx.setAttribute('aria-label','Togli questo blocco');bx.title='Togli (lo rimetti dal +)';bx.textContent='✕';bx.onclick=function(e){e.stopPropagation();pvMetti(k,false)};el.appendChild(bx)}
     if(keep){var x=$(keep.id);if(x){x.value=keep.v;x.focus();if(x.oninput)x.oninput()}}
     if(window.__bnPresto)window.__bnPresto()}
   function pvTutti(){PVL.forEach(function(b){pvRender(b.k)});PVV.forEach(function(b){var el=document.querySelector('[data-wk="'+b.k+'"]');if(el)el.classList.toggle('pvoff',!pvAcceso(b.k))});pvSoglia();pvPiu()}
@@ -4202,12 +4208,15 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       var h='<div class="phTop"><div><h1 class="phT">'+(nome?'Ciao '+pvEsc(nome)+', ecco la tua situazione':'Ecco la tua situazione')+'</h1></div>'+
         '<p class="phS phDt">Aggiornata oggi, '+oggi.getDate()+' '+MESI[oggi.getMonth()]+' '+y+'</p></div>';
       // v121: il risparmio, priorita' di TaxScan, in cima alla Panoramica (prima era il blocco «Risparmio trovato», spento)
+      var cK=window.TS_C||'demo',xGet=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
+      // v124: l'avviso del risparmio compare solo a chi non ha ancora fatto l'Ottimizzazione, e si chiude con la x
       try{var rr=OT.ris||0,rf=[1,2,3].filter(function(n){return OT.done&&OT.done[n]}).length;
-        h+='<div class="phRis"><div><span class="phRisK">Risparmio fiscale</span><p>'+(rr>0?'<b>Puoi pagare circa '+pvEur(rr)+' l\'anno in meno</b> di tasse e contributi, in regola. '+(rf>=3?'Percorso completato.':'Fase '+Math.min(3,rf+1)+' di 3.'):'<b>Scopri quanto puoi pagare in meno</b>, in regola: lo calcolo sulle tue fatture, in circa 5 minuti.')+'</p></div>'+
+        if(!(rr>0)&&!rf&&!xGet('ts_xris_'+cK))h+='<div class="phRis"><button type="button" class="phX" data-x="ts_xris_'+cK+'" aria-label="Chiudi questo avviso">✕</button><div><span class="phRisK">Risparmio fiscale</span><p>'+(rr>0?'<b>Puoi pagare circa '+pvEur(rr)+' l\'anno in meno</b> di tasse e contributi, in regola. '+(rf>=3?'Percorso completato.':'Fase '+Math.min(3,rf+1)+' di 3.'):'<b>Scopri quanto puoi pagare in meno</b>, in regola: lo calcolo sulle tue fatture, in circa 5 minuti.')+'</p></div>'+
           '<button type="button" class="phBtn pri" id="phRisG">'+(rr>0?(rf>=3?'Rivedi':'Continua'):'Scopri quanto')+'</button></div>'}catch(e){}
       // v117: la barra compare solo nell'ultima settimana prima della scadenza; l'F24 si prepara dal riquadro Prossima scadenza
       if(N&&N.imp&&N.giorni<=7){var f24='';
-        h+='<div class="phA">'+
+        var xsc='ts_xsc_'+cK+'_'+String(N.label||'')+'_'+String(N.imp||'');
+        if(!xGet(xsc))h+='<div class="phA"><button type="button" class="phX" data-x="'+pvEsc(xsc)+'" aria-label="Chiudi questo avviso">✕</button>'+
           '<p><b>'+quando(N.giorni)+' paghi '+(N.label?'il '+pvEsc(N.label.replace(/^(il|lo|la)\s+/i,'')):'la prossima scadenza')+': '+pvEsc(N.imp)+'.</b> Vuoi vedere come ho calcolato l\'importo?</p>'+
           '<div class="phB"><button type="button" class="phBtn pri" data-ex="next">Mostrami il calcolo</button>'+f24+'</div></div>'}
       var resta=so-inc,pct=Math.max(0,Math.min(100,Math.round(inc*100/so)));
@@ -4242,6 +4251,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       (function(){var r=$('phSe');if(!r)return;var f=function(){var x=+r.value,t=pvIncassato()+x,so2=SOGLIA||85000;$('phSeV').textContent=pvEur(x);var o=$('phSeO');
         o.innerHTML=t>100000?'Arrivi a <b>'+pvEur(t)+'</b>: sopra i 100.000 € esci dal forfettario <b>subito</b>, già quest\'anno.':t>so2?'Arrivi a <b>'+pvEur(t)+'</b>: superi la soglia, e dall\'anno prossimo esci dal forfettario.':'Arrivi a <b>'+pvEur(t)+'</b>: ti restano <b>'+pvEur(so2-t)+'</b> prima della soglia.';
         o.classList.toggle('phWarn',t>so2)};r.oninput=function(){f();tap('hero_ese')};f()})();
+      [].forEach.call(hero.querySelectorAll('.phX'),function(b){b.onclick=function(){try{localStorage.setItem(b.dataset.x,'1')}catch(e){}try{tap('hero_chiudi')}catch(e){}render()}});
       var rg=$('phRisG');if(rg)rg.onclick=function(){tap('hero_risparmio');showView('g')};
       var sg=$('phSalG'),si=$('phSalV');if(sg&&si){sg.onclick=function(){var x=pvNum(si.value);if(!(x>0))return;var k=pvSalK();PV.sal[k]=Math.max(0,pvSal()+x);pvPut(PV);tap('hero_salvadanaio');if(window.TS_C)pvPost('/api/prova/salvadanaio',{totale:PV.sal[k]}).catch(function(){});if(PV.sal[k]>=pvTarget()&&pvTarget()){try{accSet('si')}catch(e){}window.__wink&&window.__wink()}try{pvRender('vSal')}catch(e){}render()};si.onkeydown=function(e){if(e.key==='Enter')sg.click()}}
       var u=$('phUp');if(u)u.onclick=function(){tap('hero_carica_fatture');showView('g')};
