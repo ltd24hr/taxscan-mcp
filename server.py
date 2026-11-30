@@ -993,8 +993,11 @@ async def api_prova_guida(request):
     try:
         pdf = await asyncio.get_running_loop().run_in_executor(None, guida.per_dashboard, request.query_params.get("c", ""))
     except Exception as e:
-        print(f"guida: download dalla dashboard non riuscito: {e!r}")
-        return PlainTextResponse(f"Non riesco a preparare la guida adesso, riprova tra poco. ({type(e).__name__})", status_code=500)
+        import traceback
+        dove = traceback.extract_tb(e.__traceback__)[-1]
+        print(f"guida: download dalla dashboard non riuscito: {e!r} in {dove.filename}:{dove.lineno}")
+        return PlainTextResponse(f"Non riesco a preparare la guida adesso, riprova tra poco. ({type(e).__name__}: "
+                                 f"{str(e)[:160]} @ {dove.name}:{dove.lineno})", status_code=500)
     if not pdf:
         return PlainTextResponse("Non trovo la tua situazione: riapri TaxScan e riprova.", status_code=404)
     import guida as G

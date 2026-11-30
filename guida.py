@@ -314,7 +314,10 @@ def pdf_personale(nome: str) -> bytes:
         if i >= 2:
             p.merge_page(timbro)
         out.add_page(p)
-    out.add_metadata({"/Title": TITOLO, "/Author": "TaxScan", "/Subject": f"Copia personale di {nome}"})
+    try:
+        out.metadata = {"/Title": TITOLO, "/Author": "TaxScan", "/Subject": f"Copia personale di {nome}"}
+    except Exception as e:
+        print(f"guida: metadati non scritti: {e!r}")
     o = io.BytesIO()
     out.write(o)
     return o.getvalue()
