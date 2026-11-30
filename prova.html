@@ -1139,6 +1139,7 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 .vhd{margin:4px 0 20px}
 .vhd h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
 .vhd p{margin:6px 0 0;color:var(--ink2);font-size:15px;line-height:1.45;max-width:70ch}
+/* v137: la spiegazione della sezione la dà l'avatar quando lo tocchi */.vhd>p,.vhd>div>p{display:none!important}.mpsz{display:block;margin-top:6px;font-size:13px;opacity:.75}
 html body #gview h2.gt{display:none}
 /* riquadri */
 html body .wgt,html body .kbox,html body .tb,html body .card,html body .opanel,html body .oag,html body .bpc,html body .pfr,html body .next,html body .gc,html body .gacc,html body .pvlock,html body .tdk{border-radius:20px!important}
@@ -4113,7 +4114,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     if(mpView()==='f'&&window.__pfWrite&&window.__pfWrite(v))return;
     if(mpView()==='t'&&window.__tdWrite&&window.__tdWrite(v))return;
     tap('domanda_libera');var area=CTX?'Domanda su: '+CTX.label:'Domanda generale';saveVoce(area,v);
-    var ctx=CTX?'L\'utente sta guardando «'+CTX.label+'»'+((EX[CTX.k]||CTX.h)?': '+plain(EX[CTX.k]||CTX.h):'')+'. ':(MP.last?'L\'agente IA ha appena detto: «'+plain(MP.last).slice(0,500)+'». ':'');
+    var szn=window.__sezNome?window.__sezNome():'';
+    var ctx=(szn?'L\'utente è nella sezione «'+szn+'» di TaxScan. ':'')+(CTX?'L\'utente sta guardando «'+CTX.label+'»'+((EX[CTX.k]||CTX.h)?': '+plain(EX[CTX.k]||CTX.h):'')+'. ':(MP.last?'L\'agente IA ha appena detto: «'+plain(MP.last).slice(0,500)+'». ':''));
     var conv=HIST.slice(-4).map(function(x){return x[0]+': '+x[1]}).join('\n');
     say('Ci penso un attimo…');
     ask(PERS+ctx+(conv?'Conversazione finora:\n'+conv+'\n':'')+'Domanda dell\'utente: '+v).then(function(t){
@@ -4121,7 +4123,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   $('astab').onclick=function(){var dd=$('astab'),b=$('dbub');tap('assistente');if(!$('aspanel').hidden)closePanel();
     if(b.hidden){dd.classList.add('happy');clearTimeout(window.__ht);window.__ht=setTimeout(function(){dd.classList.remove('happy')},1800);
       if(MP.pend){var pp=MP.pend;MP.pend=null;mpCue(false);MP.qa=false;tap('assistente_spiega');(mpView()==='p'?showBub:say)(pp.h);if(pp.f)pp.f();return}
-      if(MP.last)showBub(MP.last);else if(MP.ripresa){var rp=MP.ripresa;MP.ripresa=null;tap('marcello_riprende');showBub('Ciao <b>'+D.nome+'</b>! '+esc(rp),true)}else showBub(MPGREET,true);var i=$('mp_in');if(i&&innerWidth>640)setTimeout(function(){i.focus()},60)}
+      var sz=window.__sezNome?window.__sezNome():'';
+      if(MP.last&&(!MP.lastSez||MP.lastSez===sz))showBub(MP.last);else if(sz&&sz!=='Panoramica'&&window.__sezSpiega){MP.last=null;tap('avatar_sezione');showBub(window.__sezSpiega(sz),true)}else if(MP.ripresa){var rp=MP.ripresa;MP.ripresa=null;tap('marcello_riprende');showBub('Ciao <b>'+D.nome+'</b>! '+esc(rp),true)}else showBub(MPGREET,true);var i=$('mp_in');if(i&&innerWidth>640)setTimeout(function(){i.focus()},60)}
     else{
       // sta ancora parlando: un tocco sull'avatar chiude il fumetto e ferma la scrittura
       if(MP.typing){MP.stopKey=MP.fk;var tt=b.querySelector('.mpt');if(tt){var cl=tt.cloneNode(true);[].slice.call(cl.querySelectorAll('.mpg')).forEach(function(g){g.replaceWith.apply(g,[].slice.call(g.childNodes))});MP.last=cl.innerHTML}try{stopSay()}catch(e){}Object.keys(run).forEach(function(id){var r=run[id];if(r&&!r.fin)end(id)});MP.typing=false;tap('assistente_zitto')}
@@ -4171,6 +4174,28 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   // Si apre quando l'utente tocca l'avatar. Fa eccezione solo la presentazione iniziale della Panoramica.
   (function(){var _qsv=showView;showView=function(v){var zitto=v!=='g'&&(SETTLED||v!=='p');MP.zitto=zitto;if(zitto)MP.last=null;try{_qsv(v)}finally{MP.zitto=false}};
     var _qsay=say;say=function(h,cb){if(MP.zitto){MP.last=h;hideBub();if(cb)cb();return}return _qsay.apply(this,arguments)}})();
+  // ---- v137: l'avatar sa in che sezione sei. Le spiegazioni sotto i titoli spariscono: le dà lui, quando lo tocchi.
+  (function(){
+    var SP={'Da fare':'Qui trovi i passi per ottenere il risparmio, in ordine di importanza. Tocca un compito per vedere perché conta e come farlo; quando l\'hai fatto, spuntalo.',
+      'Ottimizzazione fiscale':'Partiamo dalle tue fatture e troviamo quanto puoi pagare in meno, in regola: ogni lavoro che fai va sull\'attività giusta, con il suo coefficiente. Carica le fatture e segui i passi, ci vogliono circa 5 minuti.',
+      'Bandi e agevolazioni':'Contributi e agevolazioni adatti alla tua attività e alla tua regione. Tocca un bando per vedere requisiti e scadenze: quando ne esce uno nuovo te lo segnalo qui.',
+      'Scadenze e F24':'Tutte le date in cui paghi imposta, contributi e bollo, con l\'F24 già compilato da copiare nella tua banca. Quando hai pagato tocca «L\'ho pagata» o carica la ricevuta: aggiorno io i conti.',
+      'Dichiarazione dei redditi':'Ti preparo i numeri da copiare nella dichiarazione online, rigo per rigo: quadro LM per imposta e reddito, quadro RR per i contributi. Segui i passi in ordine.',
+      'Acquisti esteri':'Google, Meta, software e servizi comprati da fornitori fuori dall\'Italia: anche nel forfettario va aggiunta l\'IVA italiana del 22%. Carica la fattura del fornitore: preparo l\'integrazione e ti dico quanto versare e con quale codice.',
+      'Fatture':'Qui crei le fatture con le diciture del forfettario già giuste: scarichi il PDF per il cliente e l\'XML per l\'Agenzia delle Entrate. In <b>Impostazioni</b> scrivi una volta i tuoi dati e i servizi che fai spesso.',
+      'Clienti':'La tua rubrica: i dati del cliente entrano da soli nella fattura. Ti basta la partita IVA, nome e indirizzo li prendo io.',
+      'Incassi':'Nel forfettario le tasse si pagano su quello che incassi davvero. Quando un cliente ti paga, segnalo qui: aggiorno subito tasse, quota da mettere da parte e soglia.',
+      'Profilo':'I dati da cui parto per fare i tuoi conti. Tocca una riga per correggerla: rifaccio i calcoli con i dati nuovi.'};
+    function vis(e){return e&&e.offsetParent!==null&&!e.closest('[hidden]')}
+    function sezH(){var hs=[].slice.call(document.querySelectorAll('.vhd h1')).filter(vis);return hs[0]||null}
+    window.__sezNome=function(){var h=sezH();return h?(h.textContent||'').replace(/\s+/g,' ').trim():'Panoramica'};
+    window.__sezSpiega=function(n){var h=sezH(),sub='';if(h){var hd=h.closest('.vhd'),p=hd&&hd.querySelector('p');sub=p?(p.innerHTML||'').trim():''}
+      var t=SP[n]||sub||'';if(n==='Dichiarazione dei redditi'&&sub)t=sub+' '+t;
+      return '<b>'+esc(n)+'</b><br>'+(t||'Chiedimi pure quello che vuoi sapere di questa sezione.')+' <span class="mpsz">Se hai un dubbio, scrivimi qui sotto.</span>'};
+    var _s3=say;say=function(h,cb){MP.lastSez=window.__sezNome();return _s3.apply(this,arguments)};
+    // entrando in una sezione nuova l'avatar fa una sola breve onda: la spiegazione arriva solo se lo tocchi
+    var ult='';setInterval(function(){var n=window.__sezNome();if(n!==ult){var era=ult;ult=n;if(era&&n!=='Panoramica'){try{mpCue(true)}catch(e){}}}},700);
+  })();
 
   // ================= v96: in cima alla Panoramica i tre numeri che contano (incassi e soglia, quanto mettere da parte, prossima scadenza) =================
   (function(){
