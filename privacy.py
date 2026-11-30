@@ -13,7 +13,7 @@ import os
 
 import dati_fisco as D
 
-AGGIORNATA = "28 ottobre 2026"
+AGGIORNATA = "30 novembre 2026"
 
 
 def _e(x) -> str:
@@ -125,11 +125,14 @@ table{{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}} td,th{{
 <h2>Controllo del contratto (facoltativo)</h2>
 <p>Nella sezione «Da fare» puoi caricare il PDF o incollare il testo del contratto con un tuo cliente, per sapere quali prestazioni mancano. Il testo viene letto solo per questa analisi, inviato al fornitore di intelligenza artificiale (tramite OpenRouter, modello Claude di Anthropic) e <b>non viene conservato</b> da noi. Un contratto contiene dati del tuo cliente: se preferisci, oscura nomi e indirizzi prima di caricarlo.</p>
 
+<h2>Guida al Risparmio - Forfettario 2027</h2>
+<p>Per scaricare gratis la guida ti chiediamo <b>nome, email, cellulare</b> e che lavoro fai. Confermiamo email e cellulare con un codice (via email e via SMS) e conserviamo data e ora delle conferme e del tuo consenso. La guida è gratuita <b>in cambio del consenso a ricevere da TaxScan email e SMS</b> su tasse, scadenze e servizi per la partita IVA: per questo, senza quel consenso, non possiamo dartela. Il consenso è facoltativo nel senso che nessuno è obbligato a richiedere la guida, e puoi revocarlo quando vuoi con il link in fondo a ogni email o scrivendoci: la guida resta tua. Nome, email, cellulare e lavoro sono salvati nel nostro database e nella nostra lista contatti presso Brevo, che usiamo anche per l'invio degli SMS. Il PDF porta il tuo nome in fondo alle pagine, perché è una copia personale.</p>
+
 <h2>Con chi condividiamo i dati</h2>
 <p>Solo con i fornitori tecnici che ci servono per far funzionare il servizio, nominati responsabili del trattamento:</p>
 <ul>
 <li>hosting del servizio (Render) e database (Supabase);</li>
-<li>invio delle email (Resend);</li>
+<li>invio delle email (Resend) e, per chi richiede la guida, lista contatti, email e SMS (Brevo);</li>
 <li>assistente virtuale (Anthropic) e, per l'analisi delle micro-attività nella sezione Ottimizzazione fiscale, OpenRouter, che inoltra la richiesta a un modello Claude di Anthropic: ricevono solo le righe della fattura, tipo, paese e settore del cliente e i dettagli che scrivi, mai il nome del cliente né il file;</li>
 <li>Fatture in Cloud, solo se colleghi il tuo account.</li>
 </ul>

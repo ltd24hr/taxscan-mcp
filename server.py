@@ -902,6 +902,106 @@ async def pagina_quanto_fatturare(request):
     return HTMLResponse(cookie_banner.inietta(netto_lordo.pagina()))
 
 
+@mcp.custom_route("/guida-forfettario-2027", methods=["GET"])
+async def pagina_guida(request):
+    """Pagina pubblica della Guida al Risparmio - Forfettario 2027: si scarica dopo la verifica di cellulare ed email."""
+    from starlette.responses import HTMLResponse
+    import guida
+    return HTMLResponse(cookie_banner.inietta(guida.pagina()))
+
+
+@mcp.custom_route("/guida", methods=["GET"])
+async def pagina_guida_breve(request):
+    from starlette.responses import RedirectResponse
+    q = request.url.query
+    return RedirectResponse(url="/guida-forfettario-2027" + ("?" + q if q else ""), status_code=301)
+
+
+@mcp.custom_route("/guida/copertina.jpg", methods=["GET", "HEAD"])
+async def guida_copertina(request):
+    from starlette.responses import FileResponse
+    import guida
+    return FileResponse(str(guida.COPERTINA), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@mcp.custom_route("/guida/scarica/{token}", methods=["GET"])
+async def guida_scarica(request):
+    from starlette.responses import Response, HTMLResponse
+    import asyncio
+    import guida
+    try:
+        esito = await asyncio.get_running_loop().run_in_executor(None, guida.scarica, request.path_params["token"])
+    except Exception as e:
+        print(f"guida: download non riuscito: {e}")
+        esito = None
+    if not esito:
+        return HTMLResponse("<p style='font-family:sans-serif;padding:24px'>Link non valido o scaduto. "
+                            "<a href='/guida-forfettario-2027'>Richiedi di nuovo la guida</a>.</p>", status_code=404)
+    pdf, nome = esito
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{nome}"', "Cache-Control": "no-store"})
+
+
+async def _guida_api(request, funzione):
+    from starlette.responses import JSONResponse
+    import asyncio
+    try:
+        corpo = await request.json()
+    except Exception:
+        corpo = {}
+    if not isinstance(corpo, dict):
+        corpo = {}
+    try:
+        esito = await asyncio.get_running_loop().run_in_executor(None, funzione, corpo)
+    except Exception as e:
+        print(f"guida: errore {e}")
+        esito = {"ok": False, "errore": "Qualcosa non ha funzionato: riprova tra poco."}
+    return JSONResponse(esito, headers={"Cache-Control": "no-store"})
+
+
+@mcp.custom_route("/api/guida/inizia", methods=["POST"])
+async def api_guida_inizia(request):
+    import guida
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "") or "").split(",")[0].strip()
+    return await _guida_api(request, lambda c: guida.inizia(c, ip))
+
+
+@mcp.custom_route("/api/guida/sms", methods=["POST"])
+async def api_guida_sms(request):
+    import guida
+    return await _guida_api(request, lambda c: guida.conferma_sms(c.get("lid", ""), c.get("codice", "")))
+
+
+@mcp.custom_route("/api/guida/email", methods=["POST"])
+async def api_guida_email(request):
+    import guida
+    return await _guida_api(request, lambda c: guida.conferma_email(c.get("lid", ""), c.get("codice", "")))
+
+
+@mcp.custom_route("/api/guida/rimanda", methods=["POST"])
+async def api_guida_rimanda(request):
+    import guida
+    return await _guida_api(request, lambda c: guida.rimanda(c.get("lid", ""), c.get("tipo", "")))
+
+
+@mcp.custom_route("/api/prova/guida", methods=["GET"])
+async def api_prova_guida(request):
+    """La guida dalla sezione «Da fare» della dashboard, con il nome della persona."""
+    from starlette.responses import Response, PlainTextResponse
+    import asyncio
+    import guida
+    try:
+        pdf = await asyncio.get_running_loop().run_in_executor(None, guida.per_dashboard, request.query_params.get("c", ""))
+    except Exception as e:
+        print(f"guida: download dalla dashboard non riuscito: {e}")
+        pdf = None
+    if not pdf:
+        return PlainTextResponse("Non trovo la tua situazione: riapri TaxScan e riprova.", status_code=404)
+    import guida as G
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{G.NOME_FILE}"', "Cache-Control": "no-store"})
+
+
 @mcp.custom_route("/riduzione-inps", methods=["GET"])
 async def pagina_riduzione_inps(request):
     from starlette.responses import HTMLResponse
@@ -1882,9 +1982,9 @@ DOMINIO_PRINCIPALE = os.environ.get("DOMINIO_PRINCIPALE", "taxscan.it").strip().
 @mcp.custom_route("/robots.txt", methods=["GET"])
 async def robots_txt(request):
     from starlette.responses import PlainTextResponse
-    righe = ["User-agent: *", "Allow: /$", "Allow: /privacy", "Allow: /termini", "Allow: /guide", "Allow: /chi-siamo", "Allow: /commercialisti", "Allow: /aziende", "Allow: /coefficienti", "Allow: /ravvedimento", "Allow: /riduzione-inps", "Allow: /quanto-fatturare", "Allow: /api$", "Allow: /favicon", "Allow: /apple-touch-icon.png", "Allow: /icon-", "Allow: /og.jpg", "Allow: /og-avatar.jpg",
+    righe = ["User-agent: *", "Allow: /$", "Allow: /privacy", "Allow: /termini", "Allow: /guide", "Allow: /chi-siamo", "Allow: /commercialisti", "Allow: /aziende", "Allow: /coefficienti", "Allow: /ravvedimento", "Allow: /riduzione-inps", "Allow: /quanto-fatturare", "Allow: /guida-forfettario-2027", "Allow: /guida/copertina.jpg", "Allow: /api$", "Allow: /favicon", "Allow: /apple-touch-icon.png", "Allow: /icon-", "Allow: /og.jpg", "Allow: /og-avatar.jpg",
              "Disallow: /admin", "Disallow: /api/", "Disallow: /d/", "Disallow: /c/", "Disallow: /colloquio",
-             "Disallow: /accedi", "Disallow: /feedback", "Disallow: /approfondisci", "Disallow: /cron/",
+             "Disallow: /accedi", "Disallow: /guida/scarica", "Disallow: /feedback", "Disallow: /approfondisci", "Disallow: /cron/",
              "Disallow: /oauth/", "Disallow: /mcp", "", f"Sitemap: https://{DOMINIO_PRINCIPALE}/sitemap.xml", ""]
     return PlainTextResponse("\n".join(righe))
 
@@ -1893,7 +1993,7 @@ async def robots_txt(request):
 async def sitemap_xml(request):
     from starlette.responses import Response
     pagine = [("/", "1.0"), ("/guide", "0.6")] + [(f"/guide/{s}", "0.8") for s in guide.GUIDE] + \
-             [("/coefficienti", "0.8"), ("/ravvedimento", "0.7"), ("/riduzione-inps", "0.7"), ("/quanto-fatturare", "0.7"), ("/chi-siamo", "0.4"), ("/commercialisti", "0.4"), ("/aziende", "0.4"), ("/privacy", "0.3"), ("/termini", "0.3")]
+             [("/coefficienti", "0.8"), ("/ravvedimento", "0.7"), ("/riduzione-inps", "0.7"), ("/quanto-fatturare", "0.7"), ("/guida-forfettario-2027", "0.9"), ("/chi-siamo", "0.4"), ("/commercialisti", "0.4"), ("/aziende", "0.4"), ("/privacy", "0.3"), ("/termini", "0.3")]
     url = "".join(f"<url><loc>https://{DOMINIO_PRINCIPALE}{p}</loc><priority>{pr}</priority></url>" for p, pr in pagine)
     return Response('<?xml version="1.0" encoding="UTF-8"?>'
                     f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{url}</urlset>',

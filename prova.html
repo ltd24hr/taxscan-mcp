@@ -3483,9 +3483,11 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     else TD.l=nu.concat(resto);
     tdStore();if(!$('tview').hidden)tdRender()};
   window.__tdDone=function(id,v){TD.l.forEach(function(t){if(t.id===id){t.fatto=!!v;t.stato=v?'fatto':(t.stato==='fatto'?'':t.stato);t.quando=v?new Date().toISOString().slice(0,10):''}});tdStore();if(!$('tview').hidden)tdRender()};
+  /* v134: la Guida al Risparmio 2027 tra le cose da fare, una volta sola */
+  setTimeout(function(){try{if(window.TS_C&&!TD.l.some(function(t){return t.fonte==='guida'}))window.__tdSet('guida',[{titolo:'Scarica la Guida al Risparmio - Forfettario 2027',tipo:'guida',perche:'La guida gratuita di TaxScan: quanto paghi, le scadenze, le novità 2027 e come pagare meno in regola. 72 pagine illustrate, con il tuo nome.',come:'Tocca Inizia: il PDF si scarica subito.'}],'')}catch(e){}},1500);
   function tdGet(id){return TD.l.filter(function(t){return t.id===id})[0]}
   function tdAdd(txt){txt=String(txt||'').trim().slice(0,120);if(!txt)return false;TD.l.push({id:tdId(),fonte:'utente',tipo:'utente',titolo:txt.charAt(0).toUpperCase()+txt.slice(1),perche:'',come:'',fatto:false,stato:'',data:new Date().toISOString().slice(0,10),ctx:''});tdStore();tdRender();tap('dafare_aggiungi');return true}
-  var TDI={ateco:'<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/>',contratto:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/><path d="M15 3v4h4"/>',
+  var TDI={guida:'<path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3"/><path d="M20 5v13h-6"/>',ateco:'<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/>',contratto:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/><path d="M15 3v4h4"/>',
     pec:'<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>',fattura:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',fattura_sep:'<path d="M5 4h9v14H5zM10 8h9v12h-9"/>',
     cciaa:'<path d="M3 21h18M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/>',cliente:'<path d="M21 12a8 8 0 0 1-12 7l-5 1 1-4a8 8 0 1 1 16-4z"/>',incassi:'<path d="M4 19V5M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/>',
     attenzione:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',diciture:'<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/>',fic:'<path d="M8 12a4 4 0 0 1 4-4h4"/><path d="M16 12a4 4 0 0 1-4 4H8"/><path d="M13 5l3 3-3 3M11 19l-3-3 3-3"/>',verifica:'<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',vies:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',ai:'<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',utente:'<path d="M12 5v14M5 12h14"/>'};
@@ -3493,7 +3495,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function tdStato(t){return t.fatto?'<span class="tds ok">Fatto</span>':t.stato==='corso'?'<span class="tds run">In corso</span>':'<span class="tds">Da fare</span>'}
   // ---- bacheca stile Trello: tre colonne (Da fare, In corso, Fatto); le schede si trascinano tra le colonne e dentro la stessa colonna
   var TDCOL=[['todo','Da fare','Le cose da fare, in ordine di priorità.'],['corso','In corso','Trascina qui quello che hai cominciato.'],['fatto','Fatto','Qui finiscono le cose fatte.']];
-  var TDFON={ott:'Risparmio',fatt:'Controlli fatture',fic:'Fatture in automatico',utente:'Tuo',ai:'Suggerito'};
+  var TDFON={guida:'Guida gratuita',ott:'Risparmio',fatt:'Controlli fatture',fic:'Fatture in automatico',utente:'Tuo',ai:'Suggerito'};
   function tdCol(t){return t.fatto?'fatto':t.stato==='corso'?'corso':'todo'}
   function tdMetti(t,c){if(c==='fatto'){t.fatto=true;t.stato='fatto';t.quando=new Date().toISOString().slice(0,10)}else{t.fatto=false;t.stato=c==='corso'?'corso':'';t.quando=''}}
   function tdRender(){var box=$('tdlist');if(!box)return;
@@ -3557,7 +3559,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function tdBindFine(t){$('td_fine').onclick=function(){window.__tdDone(t.id,true);var m=$('tdmod');if(m)m.remove();tdRender();say('Segnato come fatto.')};$('td_back').onclick=function(){tdApri(t.id)}}
   function tdCodici(){var c={};(typeof oScelte==='function'?oScelte():[]).forEach(function(m){(c[m.codice_ateco]=c[m.codice_ateco]||{coef:m.coefficiente,n:[]}).n.push(m.nome)});return c}
   function tdEst(){return oUsate().some(function(v){return v.cliente&&v.cliente.paese&&!/^ital/i.test(v.cliente.paese)})}
-  function tdInizia(t){var b={fic:tdFic,ateco:tdAteco,contratto:tdContratto,pec:tdPec,fattura:tdFattura,fattura_sep:tdFattura,cciaa:tdCciaa,cliente:tdCliente,incassi:tdIncassi}[t.tipo]||tdGenerico;b(t)}
+  function tdGuida(t){tap('guida_scarica');location.href='/api/prova/guida?c='+encodeURIComponent(window.TS_C||'');window.__tdDone(t.id,true);var m=$('tdmod');if(m)m.remove();tdRender();say('Sto preparando la tua copia della guida, con il tuo nome: il download parte tra un attimo.')}
+  function tdInizia(t){var b={fic:tdFic,guida:tdGuida,ateco:tdAteco,contratto:tdContratto,pec:tdPec,fattura:tdFattura,fattura_sep:tdFattura,cciaa:tdCciaa,cliente:tdCliente,incassi:tdIncassi}[t.tipo]||tdGenerico;b(t)}
   function tdSteps(l){return '<ol class="tdsteps">'+l.map(function(x){return '<li><b>'+x[0]+'</b>'+(x[1]?'<span>'+x[1]+'</span>':'')+'</li>'}).join('')+'</ol>'}
   // codice ATECO: la procedura completa per farlo da soli sul sito dell'Agenzia delle Entrate
   function tdAteco(t){var c=tdCodici(),k=Object.keys(c),cod=(t.titolo.match(/\d{2}\.\d{2}\.\d{1,2}/)||[k[0]||''])[0],com=/^4[67]\./.test(cod);
