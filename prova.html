@@ -4974,7 +4974,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     return '<div class="gcard gform">'+campo('contributi_versati','Tutti i contributi INPS pagati nell\'anno',v.contributi_versati,'Somma degli F24 dei contributi pagati tra gennaio e dicembre (saldo dell\'anno prima, acconti, rate fisse). Si deducono dal reddito.',stima('contributi_versati'))+
       (ac?'<div class="g2">'+campo('fissi_versati','Di cui rate fisse per quest\'anno',v.fissi_versati,'Le quattro rate (maggio, agosto, novembre, febbraio).',stima('fissi_versati'))+
           campo('acconti_inps_versati','Acconti pagati sul reddito oltre il minimale',v.acconti_inps_versati,'Giugno e novembre, codice '+(v.gestione==='artigiani'?'AP':'CP')+'.',stima('acconti_inps_versati'))+'</div>'
-        :campo('acconti_inps_versati','Acconti pagati per quest\'anno (giugno P10 e novembre P11)',v.acconti_inps_versati,'Li trovi negli F24 della sezione INPS.',stima('acconti_inps_versati')))+
+        :campo('acconti_inps_versati','Acconti pagati per quest\'anno (causale PXX, o P10 se hai già un\'altra previdenza)',v.acconti_inps_versati,'Li trovi negli F24 della sezione INPS.',stima('acconti_inps_versati')))+
       '<p class="gnota">I numeri che ho messo sono una stima fatta dall\'anno prima: confrontali con gli F24 che hai pagato (li trovi in Scadenze e F24 o nell\'home banking).</p></div>'}
 
   function p5(){var v=D.v;

@@ -260,11 +260,13 @@ CODICI_TRIBUTO = {
     "AP":   ("inps_artigiani", "eccedenza", "INPS artigiani - contributi sul reddito eccedente il minimale (saldo/acconti)"),
     "CF":   ("inps_commercianti", "fisso", "INPS commercianti - contributi fissi sul minimale"),
     "CP":   ("inps_commercianti", "eccedenza", "INPS commercianti - contributi sul reddito eccedente il minimale (saldo/acconti)"),
-    "PXX":  ("inps_separata", "saldo", "INPS gestione separata - saldo"),
-    "P10":  ("inps_separata", "acconto_1", "INPS gestione separata - 1° acconto"),
+    # gestione separata: PXX = saldo e acconti di chi ha solo la partita IVA; P10 = saldo e acconti di pensionati
+    # o di chi ha gia' un'altra previdenza. Saldo o acconto si capisce da anno di riferimento e data (_natura_gs).
+    "PXX":  ("inps_separata", "saldo", "INPS gestione separata - saldo o acconto"),
+    "P10":  ("inps_separata", "saldo", "INPS gestione separata (pensionati o altra previdenza) - saldo o acconto"),
     "P11":  ("inps_separata", "acconto_2", "INPS gestione separata - 2° acconto"),
-    "PXXR": ("inps_separata", "saldo", "INPS gestione separata - saldo (rateizzato)"),
-    "P10R": ("inps_separata", "acconto_1", "INPS gestione separata - 1° acconto (rateizzato)"),
+    "PXXR": ("inps_separata", "saldo", "INPS gestione separata - saldo o acconto (rateizzato)"),
+    "P10R": ("inps_separata", "saldo", "INPS gestione separata (pensionati o altra previdenza) - saldo o acconto (rateizzato)"),
     "P11R": ("inps_separata", "acconto_2", "INPS gestione separata - 2° acconto (rateizzato)"),
     "DPPI": ("interessi", "rateazione_inps", "INPS gestione separata - interessi di rateazione"),
     "APR":  ("inps_artigiani", "eccedenza", "INPS artigiani - eccedenza (rateizzato)"),
@@ -354,6 +356,18 @@ def mesi_riduzione_50(s: dict, anno: int) -> int:
     a, m = (ini[0], ini[1] or 1) if ini else (r["anno_iscrizione"], 1)
     da, a_fine = a * 12 + m - 1, a * 12 + m - 1 + r["mesi"] - 1
     return sum(1 for mm in range(12) if da <= anno * 12 + mm <= a_fine)
+
+
+def _natura_gs(anno, data) -> str:
+    """Gestione separata: la stessa causale vale per saldo e acconti. Anno di riferimento precedente a quello del
+    versamento = saldo; stesso anno = acconto (1° fino a luglio, 2° dopo)."""
+    try:
+        d = date.fromisoformat(str(data)[:10])
+    except (TypeError, ValueError):
+        d = None
+    if not anno or not d or anno < d.year:
+        return "saldo"
+    return "acconto_1" if d.month <= 7 else "acconto_2"
 
 
 def _anno(v):
@@ -786,6 +800,8 @@ def interpreta_f24(righe: list, data_versamento: str = "") -> dict:
                           "descrizione": "Codice non riconosciuto: chiedi all'utente o verifica sul sito AdE."})
             continue
         categoria, natura, descr = info
+        if codice in ("PXX", "P10", "PXXR", "P10R"):
+            natura = _natura_gs(anno, data)
         voce = {"codice_tributo": codice, "importo": importo, "anno_riferimento": anno,
                 "data_versamento": data, "categoria": categoria, "natura": natura, "descrizione": descr}
         if codice == "6099":
@@ -1395,15 +1411,16 @@ def _scadenze_con_importi(s: dict, data_oggi: date) -> list:
                      "dettaglio": dettaglio, "giorni_mancanti": (d - data_oggi).days,
                      "righe": [r for r in (righe or []) if r], "note_f24": note or []})
 
+    cgs = "P10" if s.get("altra_copertura_previdenziale") else "PXX"   # causale gestione separata
     # --- resto dell'anno in corso
     resto_acc_imp = max(0.0, acc_imp["dovuto"] - versato_acc_imposta)
     resto_acc_inps = max(0.0, acc_inps.get("dovuto", 0.0) - versato_acc_inps)
     if data_oggi.month <= 11:
         aggiungi(30, 11, anno, f"2° acconto {anno}", resto_acc_imp + resto_acc_inps,
                  [f"{_eur(resto_acc_imp, 2)} € imposta sostitutiva (codice 1791)" if resto_acc_imp else None,
-                  f"{_eur(resto_acc_inps, 2)} € contributi INPS (causale P11)" if resto_acc_inps else None],
+                  f"{_eur(resto_acc_inps, 2)} € contributi INPS (causale {cgs})" if resto_acc_inps else None],
                  righe=[riga("ERARIO", "1791", anno, resto_acc_imp, "Imposta sostitutiva - 2° acconto"),
-                        riga("INPS", "P11", anno, resto_acc_inps, "Gestione separata - 2° acconto",
+                        riga("INPS", cgs, anno, resto_acc_inps, "Gestione separata - 2° acconto",
                              (f"01/{anno}", f"12/{anno}")) if gest == "separata" else None])
 
     # --- giugno dell'anno prossimo: saldo anno in corso + 1° acconto anno prossimo
@@ -1418,12 +1435,12 @@ def _scadenze_con_importi(s: dict, data_oggi: date) -> list:
              [f"{_eur(saldo_imp, 2)} € saldo imposta {anno} (codice 1792)" if saldo_imp else None,
               f"{_eur(saldo_inps, 2)} € saldo contributi {anno}" if saldo_inps else None,
               f"{_eur(q_imp, 2)} € 1° acconto imposta {anno + 1} (codice 1790)" if q_imp else None,
-              f"{_eur(q_inps, 2)} € 1° acconto contributi {anno + 1} (causale P10)" if q_inps else None],
+              f"{_eur(q_inps, 2)} € 1° acconto contributi {anno + 1} (causale {cgs})" if q_inps else None],
              righe=[riga("ERARIO", "1792", anno, saldo_imp, f"Imposta sostitutiva - saldo {anno}"),
                     riga("ERARIO", "1790", anno + 1, q_imp, f"Imposta sostitutiva - 1° acconto {anno + 1}")]
-                   + ([riga("INPS", "PXX", anno, saldo_inps, f"Gestione separata - saldo {anno}",
+                   + ([riga("INPS", cgs, anno, saldo_inps, f"Gestione separata - saldo {anno}",
                             (f"01/{anno}", f"12/{anno}")),
-                       riga("INPS", "P10", anno + 1, q_inps, f"Gestione separata - 1° acconto {anno + 1}",
+                       riga("INPS", cgs, anno + 1, q_inps, f"Gestione separata - 1° acconto {anno + 1}",
                             (f"01/{anno + 1}", f"12/{anno + 1}"))] if gest == "separata" else []),
              note=(["I contributi INPS sul reddito oltre il minimale (saldo e acconti) non sono in queste righe: "
                     "li trovi nel tuo cassetto previdenziale INPS o te li calcola un commercialista."] if gest in ("artigiani", "commercianti") and saldo_inps > 0.5 else []))

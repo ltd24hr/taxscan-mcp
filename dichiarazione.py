@@ -230,7 +230,7 @@ def calcola(v: dict) -> dict:
         rigo("RR", "RR6", "2", "Totale acconti versati", _r(vers))
         dov = _r(contrib_anno) - _r(vers)
         if dov >= 0:
-            rigo("RR", "RR7", "", "Contributo a debito (saldo, codice PXX)", dov)
+            rigo("RR", "RR7", "", "Contributo a debito (saldo, causale " + ("P10" if v.get("altra_copertura") else "PXX") + ")", dov)
         else:
             rigo("RR", "RR8", "1", "Contributo a credito", -dov)
         rigo("RR", "RR12", "1", "Totale contributi dovuti alla gestione separata", _r(contrib_anno))
@@ -239,12 +239,13 @@ def calcola(v: dict) -> dict:
         else:
             rigo("RR", "RR12", "3", "Totale contributi a credito", -dov)
         if dov > 0:
-            f24.append({"quando": "giugno", "sezione": "INPS", "codice": "PXX", "anno": anno, "desc": "Saldo contributi gestione separata", "importo": dov})
+            cgs = "P10" if v.get("altra_copertura") else "PXX"   # P10: pensionati o altra previdenza; vale per saldo e acconti
+            f24.append({"quando": "giugno", "sezione": "INPS", "codice": cgs, "anno": anno, "desc": "Saldo contributi gestione separata", "importo": dov})
         acc_inps = round(contrib_anno * 0.80, 2)
         if acc_inps > 0:
             m = round(acc_inps / 2, 2)
-            acconti_inps_prox = [{"quando": "giugno", "sezione": "INPS", "codice": "P10", "anno": anno + 1, "desc": "1° acconto contributi gestione separata", "importo": m},
-                                 {"quando": "novembre", "sezione": "INPS", "codice": "P11", "anno": anno + 1, "desc": "2° acconto contributi gestione separata", "importo": m}]
+            acconti_inps_prox = [{"quando": "giugno", "sezione": "INPS", "codice": "P10" if v.get("altra_copertura") else "PXX", "anno": anno + 1, "desc": "1° acconto contributi gestione separata", "importo": m},
+                                 {"quando": "novembre", "sezione": "INPS", "codice": "P10" if v.get("altra_copertura") else "PXX", "anno": anno + 1, "desc": "2° acconto contributi gestione separata", "importo": m}]
     elif gest in ("artigiani", "commercianti"):
         import calcoli
         P = D.ARTIGIANI_COMMERCIANTI
