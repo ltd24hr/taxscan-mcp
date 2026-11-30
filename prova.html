@@ -1017,6 +1017,8 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 .phX,.pvX{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(18,36,82,.06);color:var(--ink2);font-size:13px;line-height:28px;text-align:center;cursor:pointer;padding:0;z-index:2}
 .phX:hover,.pvX:hover{background:rgba(18,36,82,.12);color:var(--ink)}
 #stage>.vivo{position:relative}#stage>.vivo>.pvX{opacity:.55}#stage>.vivo:hover>.pvX,#stage>.vivo>.pvX:focus{opacity:1}
+.gtot .gtasca{display:block!important;color:#14532d}.gtasca{flex:1 1 100%;background:#e9f7ef;color:#14532d;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45;margin-bottom:6px}.gtasca b{color:#0f3d22}
+.gnet{margin:8px 0 4px;border:1px solid var(--line,#dfe3ef);border-radius:12px;padding:10px 12px;background:var(--surface,#fff)}.gnet summary{cursor:pointer;font-weight:600;color:#4355cc}.gnet .g2{margin-top:10px;align-items:end}.gnetout p{margin:0 0 8px}
 #mcat{display:none}
 @media (min-width:901px){#navFa{display:none!important}}
 @media (max-width:900px){html body #hdr nav button[data-nav=g],html body #hdr nav button[data-nav=b]{display:none!important}#hdr nav #navFa{order:2}}
@@ -4557,10 +4559,15 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       '<div class="g2"><label>'+(f.prev?'Valido fino al':'Da pagare entro')+'<input type="date" data-e="scadenza" value="'+esc(f.scadenza)+'"></label><label>IBAN<input data-e="iban" value="'+esc(f.iban)+'" autocomplete="off"></label></div>'+
       '<label>Note in fattura (facoltative)<textarea rows="2" data-e="note" maxlength="600">'+esc(f.note)+'</textarea></label>';
     h+='<div class="gtot" id="gTot">'+totHtml(t)+'</div>';
+    if(quotaP()&&!f.prev)h+='<details class="gnet" id="gNet"><summary>Vuoi incassare un netto preciso? Ti dico quanto fatturare</summary><div class="g2"><label>Netto che vuoi in tasca (€)<input id="gNetIn" inputmode="decimal" placeholder="per esempio 1.000"></label><div class="gnetout" id="gNetOut" aria-live="polite"></div></div></details>';
     h+='<p class="gnota">Metto io la dicitura del forfettario e l\'IVA a zero'+(t.bol?', e il bollo virtuale da 2 €':'')+'. Nessuna ritenuta d\'acconto.</p>';
     h+=f.prev?'<div class="gact"><button type="button" class="gbtn pri" data-a="salvaprev">Salva il preventivo</button></div><div class="gerr" id="gfE" role="alert"></div></div>':'<div class="gact"><button type="button" class="gbtn" data-a="bozza">Salva bozza</button><button type="button" class="gbtn pri" data-a="emetti">Emetti la fattura</button></div><div class="gerr" id="gfE" role="alert"></div></div>';
     return h}
-  function totHtml(t){return '<div><span>Imponibile</span><b>'+eur(t.imp)+'</b></div>'+(t.riv?'<div><span>Rivalsa INPS 4%</span><b>'+eur(t.riv)+'</b></div>':'')+(t.add?'<div><span>Rimborso bollo</span><b>'+eur(t.add)+'</b></div>':'')+'<div><span>IVA</span><b>'+eur(0)+'</b></div><div class="gtt"><span>Totale</span><b>'+eur(t.tot)+'</b></div>'}
+  // v131: quanto resta in tasca di questa fattura, con la quota da mettere da parte calcolata sulla situazione della persona
+  function quotaP(){var p=0;try{p=+(window.D&&window.D.perc)||0}catch(e){}return p>0&&p<80?p:0}
+  function tascaHtml(t){var p=quotaP(),b=(t.imp||0)+(t.riv||0);if(!p||!(b>0))return '';var q=b*p/100;
+    return '<div class="gtasca"><span>Di questa fattura ti restano in tasca circa <b>'+eur(b-q)+'</b>: metti da parte '+eur(q)+' (il '+p+'%) per imposta e contributi.</span></div>'}
+  function totHtml(t){return tascaHtml(t)+'<div><span>Imponibile</span><b>'+eur(t.imp)+'</b></div>'+(t.riv?'<div><span>Rivalsa INPS 4%</span><b>'+eur(t.riv)+'</b></div>':'')+(t.add?'<div><span>Rimborso bollo</span><b>'+eur(t.add)+'</b></div>':'')+'<div><span>IVA</span><b>'+eur(0)+'</b></div><div class="gtt"><span>Totale</span><b>'+eur(t.tot)+'</b></div>'}
   function leggiEditor(el){var f=G.edit;[].forEach.call(el.querySelectorAll('[data-e]'),function(i){var k=i.dataset.e;f[k]=i.type==='checkbox'?i.checked:i.value});
     [].forEach.call(el.querySelectorAll('[data-r]'),function(i){f.righe[+i.dataset.r][i.dataset.k]=i.value});return f}
   function perServer(f){return {id:f.id,fattura:{cliente_id:f.cliente_id,data:f.data,righe:f.righe.map(function(r){return {descrizione:r.descrizione,quantita:num(r.quantita)||1,prezzo:num(r.prezzo)}}),rivalsa:!!f.rivalsa,bollo_cliente:!!f.bollo_cliente,scadenza:f.scadenza,iban:f.iban,note:f.note}}}
@@ -4771,7 +4778,10 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     var sel=el.querySelector('[data-e="cliente_id"]');if(sel)sel.onchange=function(){if(sel.value==='+'){leggiEditor(el);G.ritorno=G.edit;G.clEdit={tipo:'azienda',nazione:'IT'};apri('cl');return}};
     var pr=el.querySelector('[data-ae="preset"]');if(pr)pr.onchange=function(){leggiAe(el);var p=FORN.filter(function(x){return x[0]===pr.value})[0];if(p&&p[0]&&p[0]!=='*'){G.aeEdit.fornitore.nome=p[0];G.aeEdit.fornitore.nazione=p[2]}else if(pr.value==='*'){G.aeEdit.fornitore.nome=''}disegna()};
     var ai=el.querySelector('[data-ae="importo"]');if(ai)ai.addEventListener('input',function(){var t=$('aeTot');if(t)t.innerHTML='<div><span>Imponibile</span><b>'+eur(num(ai.value))+'</b></div><div class="gtt"><span>IVA da versare (22%)</span><b>'+eur(Math.round(num(ai.value)*22)/100)+'</b></div>'});
-    if(G.edit){var up=function(){leggiEditor(el);var t=$('gTot');if(t)t.innerHTML=totHtml(calc(G.edit))};[].forEach.call(el.querySelectorAll('[data-r],[data-e]'),function(i){i.addEventListener('input',up);i.addEventListener('change',up)})}
+    if(G.edit){var ni=$('gNetIn');if(ni){var nf=function(){var o=$('gNetOut'),v=String(ni.value||'').trim(),n=num(/,/.test(v)?v:v.replace(/\.(?=\d{3}(\D|$))/g,'')),p=quotaP();if(!(n>0)||!p){o.innerHTML='';return}
+        var lo=n/(1-p/100),riv=!!G.edit.rivalsa,pr=riv?lo/1.04:lo,uno=G.edit.righe.length===1;
+        o.innerHTML='<p>Fattura <b>'+eur(pr)+'</b>'+(riv?' più la rivalsa INPS del 4%':'')+': tolto il '+p+'% per imposta e contributi, ti restano circa <b>'+eur(n)+'</b>.</p>'+(uno?'<button type="button" class="gbtn pri" data-a="usanetto" data-v="'+(Math.round(pr*100)/100)+'">Usa questo prezzo</button>':'<p class="gnota">Hai più righe: dividi tu la cifra tra le righe.</p>')};ni.addEventListener('input',nf)}
+      var up=function(){leggiEditor(el);var t=$('gTot');if(t)t.innerHTML=totHtml(calc(G.edit))};[].forEach.call(el.querySelectorAll('[data-r],[data-e]'),function(i){i.addEventListener('input',up);i.addEventListener('change',up)})}
     [].forEach.call(el.querySelectorAll('[data-a]'),function(b){b.onclick=function(){var a=b.dataset.a,id=b.dataset.id;
       if(a==='nuova'){G.edit=nuovaF();G.io=false;tp('fattura_nuova');disegna()}
       else if(a==='io'){G.io=true;G.edit=null;disegna()}
@@ -4780,6 +4790,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
         post('io',{io:io,prossimo_numero:pn}).then(function(j){b.disabled=false;if(aggiorna(j,'Ho salvato i tuoi dati.')){G.io=false;disegna()}else err('gioE',esc((j&&j.errore)||'Non sono riuscito a salvare.'))}).catch(function(){b.disabled=false;err('gioE','Non sono riuscito a salvare.')})}
       else if(a==='mod'){var f=G.dati.fatture.filter(function(x){return x.id===id})[0];if(f){G.edit=JSON.parse(JSON.stringify({id:f.id,cliente_id:f.cliente_id,data:f.data,righe:f.righe.length?f.righe:[{descrizione:'',quantita:1,prezzo:''}],rivalsa:f.rivalsa,bollo_cliente:f.bollo_cliente,scadenza:f.scadenza,iban:f.iban,note:f.note}));disegna()}}
       else if(a==='annulla'){G.edit=null;disegna()}
+      else if(a==='usanetto'){leggiEditor(el);var r0=G.edit.righe[0];r0.quantita=1;r0.prezzo=String(b.dataset.v).replace('.',',');tp('fattura_netto');disegna()}
       else if(a==='riga'){leggiEditor(el);G.edit.righe.push({descrizione:'',quantita:1,prezzo:''});disegna()}
       else if(a==='togli'){leggiEditor(el);G.edit.righe.splice(+b.dataset.i,1);if(!G.edit.righe.length)G.edit.righe.push({descrizione:'',quantita:1,prezzo:''});disegna()}
       else if(a==='bozza'||a==='emetti'){leggiEditor(el);b.disabled=true;err('gfE','');
