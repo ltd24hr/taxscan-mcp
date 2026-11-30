@@ -402,6 +402,7 @@ html body #hdr nav button{font-size:clamp(13px,1.3vw,21px);padding:6px 10px 9px}
 .omute{color:var(--mute,#5b6475)}
 .lnk2{border:0;background:none;color:#4355cc;font:inherit;font-weight:600;cursor:pointer;padding:4px 0;margin-top:4px}
 .owork{text-align:center;padding:36px 20px}.owork b{display:block;font-size:19px;margin:10px 0 4px}
+.owork{display:block!important}.owork .obmsg{margin:2px 0 14px;color:var(--ink2);min-height:1.4em}.owork .obar{height:6px;max-width:360px;margin:0 auto 10px;background:#e3e7f5;border-radius:6px;overflow:hidden}.owork .obar i{display:block;height:100%;width:95%;background:#4355cc;border-radius:6px;transform-origin:left;animation:obar 40s cubic-bezier(.2,.6,.4,1) forwards}@keyframes obar{from{transform:scaleX(.03)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.owork .obar i{animation:none;transform:scaleX(.5)}}
 .ospin{width:34px;height:34px;margin:0 auto;border:4px solid #e3e7f5;border-top-color:#4355cc;border-radius:50%;animation:ospin 1s linear infinite}
 @keyframes ospin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.ospin{animation:none}}
 .osyn p{margin:6px 0}.oq2{border:1px solid #4355cc;background:#f5f7ff}.oq2 .ochips{margin-top:8px}
@@ -2594,7 +2595,9 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     tap('ott_esempio_fisso');oRender();oP2Msg();return true}
   function oAnalizza(testo){if(OT.busy)return;if(!testo&&oEs()&&oEsFisso())return;OT.busy=true;oChipsP(null);OT.errore='';oRender();
     var msgs=['Sto guardando cosa hai fatto e per chi…','Scompongo il lavoro nelle sue fasi concrete…','Per ogni fase cerco la categoria ufficiale e il suo coefficiente…','Controllo Ordine, cassa, INPS e Camera di Commercio…','Quasi fatto: scrivo le righe di fattura d\'esempio…'];
-    var k=0;say(msgs[0]);var iv=setInterval(function(){k++;if(k<msgs.length&&OT.busy)say(msgs[k]);else clearInterval(iv)},reduce?2000:9000);
+    // v127: i messaggi di avanzamento si vedono dentro il riquadro (il fumetto non si apre da solo), con una barra che avanza
+    if(!testo)OT.qoff=0;OT.busyMsg=msgs[0];OT.busyT=Date.now();oRender();
+    var k=0;var iv=setInterval(function(){k++;if(k<msgs.length&&OT.busy){OT.busyMsg=msgs[k];var e=$('o_bmsg');if(e)e.textContent=msgs[k]}else clearInterval(iv)},reduce?2000:8000);
     var gia=OT.micro&&testo?OT.micro.items.filter(function(m){return OT.scelte[m.id]}).map(function(m){return m.nome}):[];
     var risposte=OT.micro&&testo?OT.micro.items.filter(function(m){return OT.scelte[m.id]!=null}).map(function(m){var l=OLIV.filter(function(x){return x[0]===oPeso(m,oInvK(m)>=0?oInvK(m):0)})[0];return m.nome+': '+(OT.scelte[m.id]?'sì, la fa'+(l?' ('+l[3]+')':''):'no, non la fa')}):[];
     aiCall('ottimizza',{principale:{nome:OTMAIN.nome,cod:OTMAIN.cod},coef_principale:typeof CCOEF==='number'?CCOEF:.78,testo:testo||'',escludi:OT.escluse,gia:gia,risposte:risposte,gia_chiesto:!!OT.qfatta,
@@ -2613,11 +2616,12 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function oQList(){var q=[];if(OT.domanda)q.push({t:'dom'});(OT.micro?OT.micro.items:[]).forEach(function(m){q.push({t:'m',m:m})});return q}
   function oMin(t){t=String(t||'');return t.charAt(0).toLowerCase()+t.slice(1)}
   function oPesoMetti(m,l){var k=oInvK(m),us=oUsate(),ks=k>=0?[k]:us.map(function(v,i){return i});ks.forEach(function(i){if(l)OT.peso[m.id+'@'+i]=l;else delete OT.peso[m.id+'@'+i]});if(!l)delete OT.peso[m.id]}
-  function oP2(b){if(OT.busy){b.innerHTML='<div class="kbox owork"><div class="ospin" aria-hidden="true"></div><b>Sto guardando il tuo lavoro</b></div>';return}
+  function oP2(b){if(OT.busy){var el=Math.max(0,(Date.now()-(OT.busyT||Date.now()))/1000);
+      b.innerHTML='<div class="kbox owork" role="status"><div class="ospin" aria-hidden="true"></div><b>Sto guardando il tuo lavoro</b><p class="obmsg" id="o_bmsg">'+oEsc(OT.busyMsg||'')+'</p><div class="obar" aria-hidden="true"><i style="animation-delay:-'+el.toFixed(1)+'s"></i></div><p class="onote">Di solito ci vogliono 30-40 secondi. Puoi restare qui: le domande arrivano da sole.</p></div>';return}
     if(!OT.micro){b.innerHTML='<div class="kbox"><b>'+(OT.errore?oEsc(OT.errore):'Le domande non sono ancora pronte.')+'</b><div class="oask"><button class="cta s o2" id="o_rif">'+(OT.errore?'Riprova':'Comincia')+'</button></div></div>';$('o_rif').onclick=function(){oAnalizza('')};return}
     var M=OT.micro,cp=M.cp||CCOEF,Q=oQList(),i=Math.min(OT.qi||0,Q.length);
     if(!Q.length||i>=Q.length)return oP2Fine(b,cp);
-    var qb=Math.min(OT.qbase||0,i),q=Q[i],h='<div class="kbox oqz"><div class="oqh"><span>'+(qb?'Domanda nuova '+(i+1-qb)+' di '+(Q.length-qb):'Domanda '+(i+1)+' di '+Q.length)+'</span><div class="oqp" aria-hidden="true"><i style="width:'+Math.round((i-qb)/Math.max(1,Q.length-qb)*100)+'%"></i></div></div>';
+    var qb=Math.min(OT.qbase||0,i),q=Q[i],h='<div class="kbox oqz"><div class="oqh"><span>'+(OT.qoff?'Domanda '+(OT.qoff+i+1-qb)+' di '+(OT.qoff+Q.length-qb):qb?'Domanda nuova '+(i+1-qb)+' di '+(Q.length-qb):'Domanda '+(i+1)+' di '+Q.length)+'</span><div class="oqp" aria-hidden="true"><i style="width:'+Math.round((i-qb)/Math.max(1,Q.length-qb)*100)+'%"></i></div></div>';
     if(q.t==='dom'){h+='<h3>'+oEsc(OT.domanda.testo)+'</h3><div class="oqa">'+(OT.domanda.opzioni||[]).map(function(o){return '<button class="och" data-q="'+oEsc(o)+'">'+oEsc(o)+'</button>'}).join('')+'</div><p class="onote">Oppure rispondimi con parole tue, scrivendo all\'agente.</p>'}
     else{var m=q.m,src=oUsate().length>1&&oInvK(m)>=0?oUsate()[oInvK(m)]:null,st=OT.scelte[m.id];
       h+=(src?'<div class="oqsrc">Per '+(src.clNome?'<b>'+oEsc(src.clNome)+'</b>':oTitFatt(src))+'</div>':'')+(m.domanda?'<h3>'+oEsc(m.domanda)+'</h3><p class="onote oqnm">'+oEsc(m.nome)+'</p>':(/^[a-zàèéìòù]+(are|ere|ire|arsi|ersi|irsi)\b/i.test(m.nome)?'<h3>Ti capita di <b>'+oEsc(oMin(m.nome))+'</b>?</h3>':'<h3>Nel tuo lavoro c\'è anche questo: <b>'+oEsc(oMin(m.nome))+'</b>?</h3>'))+(m.collegamento?'<p class="onote">'+oEsc(m.collegamento)+'</p>':'')+
@@ -2627,9 +2631,11 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     h+='<div class="oqnav">'+(i>0||OT.qpeso?'<button class="lnk2" id="o_qprev">‹ Indietro</button>':'')+'<span class="omute">'+oSumTxt()+'</span></div></div>';
     b.innerHTML=h;
     var avanti=function(){OT.qi=i+1;OT.qpeso=null;oSaveSoon();oRender();if(OT.qi>=Q.length)oP2Msg()};
-    [].slice.call(b.querySelectorAll('[data-q]')).forEach(function(x){x.onclick=function(){var t=x.getAttribute('data-q');tap('ott_risposta_domanda');oLog('me',oEsc(t));OT.qfatta=true;say('Grazie: ne tengo conto e preparo le domande.');oAnalizza((OT.domanda?OT.domanda.testo+' ':'')+'Risposta: '+t)}});
+    [].slice.call(b.querySelectorAll('[data-q]')).forEach(function(x){x.onclick=function(){var t=x.getAttribute('data-q');tap('ott_risposta_domanda');oLog('me',oEsc(t));OT.qfatta=true;OT.qoff=1;say('Grazie: ne tengo conto e preparo le domande.');oAnalizza((OT.domanda?OT.domanda.testo+' ':'')+'Risposta: '+t)}});
     [].slice.call(b.querySelectorAll('[data-r]')).forEach(function(x){x.onclick=function(){var r=x.getAttribute('data-r'),m=q.m;tap('ott_micro_'+r);if(OT.done[2]){delete OT.done[2];delete OT.done[3]}
-      if(r==='no'){OT.scelte[m.id]=false;oPesoMetti(m,'');return avanti()}OT.scelte[m.id]=true;m.potenziale=false;OT.qpeso=m.id;oRender()}});
+      if(r==='no'){OT.scelte[m.id]=false;oPesoMetti(m,'');return avanti()}OT.scelte[m.id]=true;m.potenziale=false;
+      // v127: quanto pesa ogni attivita' si sceglie una volta sola, nel risultato, dove si vede subito l'effetto in euro
+      avanti()}});
     [].slice.call(b.querySelectorAll('[data-pz]')).forEach(function(x){x.onclick=function(){oPesoMetti(q.m,x.getAttribute('data-pz'));tap('ott_peso_'+(x.getAttribute('data-pz')||'nonso'));avanti()}});
     var pv=$('o_qprev');if(pv)pv.onclick=function(){if(OT.qpeso){OT.qpeso=null}else{OT.qi=Math.max(0,i-1)}oRender()}}
   // fine delle domande: il riepilogo, poi il risparmio
