@@ -61,6 +61,10 @@ def costruisci(scheda_utente: dict, accantonamento_attuale: float = 0.0) -> dict
     soglia = corr.get("soglia", {}) or {}
     prec = quadro.get("anno_precedente", {}) or {}
     scadenze = piano.get("scadenze", []) or []
+    # le scadenze che la persona ha gia' segnato come pagate (anche prima della data) non sono piu' da pagare
+    _pagate = set(str(x) for x in (scheda_utente.get("scadenze_pagate") or []))
+    if _pagate:
+        scadenze = [x for x in scadenze if str(x.get("data") or "") not in _pagate]
     mensile = piano.get("piano_mensile", []) or []
 
     avvisi = [_avviso(a) for a in (quadro.get("avvisi") or [])]
