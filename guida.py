@@ -311,9 +311,9 @@ def pdf_personale(nome: str) -> bytes:
     timbro = PdfReader(io.BytesIO(buf.getvalue())).pages[0]
     out = PdfWriter()
     for i, p in enumerate(base.pages):
+        pagina_out = out.add_page(p)   # prima nel writer, poi il timbro (pypdf 7 non timbra pagine fuori dal writer)
         if i >= 2:
-            p.merge_page(timbro)
-        out.add_page(p)
+            pagina_out.merge_page(timbro)
     try:
         out.metadata = {"/Title": TITOLO, "/Author": "TaxScan", "/Subject": f"Copia personale di {nome}"}
     except Exception as e:
