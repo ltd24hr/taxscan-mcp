@@ -126,7 +126,7 @@ def _per_pagina(d: dict, c: str = "") -> dict:
             "rev": _revisione(c, d), "docs": _documenti(sch), "prec": sch.get("ricavi_anno_precedente"),
             "mailv": _mail_verificata(c), "pag": _pagamento(c),
             "fatti": _fatti(d, sch), "bolli": _bolli_pagina(sch), "passate": _passate(sch), "guide": _guide_pagina(),
-            "vers": _versato_anno(sch),
+            "vers": _versato_anno(sch), "pagate": sorted(set(str(x) for x in (sch.get("scadenze_pagate") or [])))[-12:],
             "anno": _anno_pagina(d), "prev": _previsionale(d), "storico": ((d.get("_storico") or [])[-12:] or [_istantanea(d)])}
 
 
@@ -379,6 +379,7 @@ def segna_pagato(c: str, tipo: str, chiave: str, pagato=True) -> dict:
         pass
     sch2 = nuovi.get("_scheda") or sch
     return {"ok": True, "numeri": _numeri(nuovi), "bolli": _bolli_pagina(sch2), "passate": _passate(sch2),
+            "pagate": sorted(set(str(x) for x in (sch2.get("scadenze_pagate") or [])))[-12:],
             "ps": (nuovi.get("prossima_scadenza") or {}).get("data") or ""}
 
 
