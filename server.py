@@ -897,6 +897,7 @@ async def pagina_chi_siamo(request):
 @mcp.custom_route("/quanto-fatturare", methods=["GET"])
 async def pagina_quanto_fatturare(request):
     """Pagina pubblica: quanto fatturare per avere il netto che si vuole nel forfettario."""
+    from starlette.responses import HTMLResponse
     import netto_lordo
     return HTMLResponse(cookie_banner.inietta(netto_lordo.pagina()))
 
