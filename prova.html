@@ -4124,7 +4124,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     if(b.hidden){dd.classList.add('happy');clearTimeout(window.__ht);window.__ht=setTimeout(function(){dd.classList.remove('happy')},1800);
       if(MP.pend){var pp=MP.pend;MP.pend=null;mpCue(false);MP.qa=false;tap('assistente_spiega');(mpView()==='p'?showBub:say)(pp.h);if(pp.f)pp.f();return}
       var sz=window.__sezNome?window.__sezNome():'';
-      if(MP.last&&(!MP.lastSez||MP.lastSez===sz))showBub(MP.last);else if(sz&&sz!=='Panoramica'&&window.__sezSpiega){MP.last=null;tap('avatar_sezione');showBub(window.__sezSpiega(sz),true)}else if(MP.ripresa){var rp=MP.ripresa;MP.ripresa=null;tap('marcello_riprende');showBub('Ciao <b>'+D.nome+'</b>! '+esc(rp),true)}else showBub(MPGREET,true);var i=$('mp_in');if(i&&innerWidth>640)setTimeout(function(){i.focus()},60)}
+      if(MP.last&&(MP.lastSez||'Panoramica')===sz)showBub(MP.last);else if(sz&&sz!=='Panoramica'&&window.__sezSpiega){MP.last=null;tap('avatar_sezione');showBub(window.__sezSpiega(sz),true)}else if(MP.ripresa){var rp=MP.ripresa;MP.ripresa=null;tap('marcello_riprende');showBub('Ciao <b>'+D.nome+'</b>! '+esc(rp),true)}else showBub(MPGREET,true);var i=$('mp_in');if(i&&innerWidth>640)setTimeout(function(){i.focus()},60)}
     else{
       // sta ancora parlando: un tocco sull'avatar chiude il fumetto e ferma la scrittura
       if(MP.typing){MP.stopKey=MP.fk;var tt=b.querySelector('.mpt');if(tt){var cl=tt.cloneNode(true);[].slice.call(cl.querySelectorAll('.mpg')).forEach(function(g){g.replaceWith.apply(g,[].slice.call(g.childNodes))});MP.last=cl.innerHTML}try{stopSay()}catch(e){}Object.keys(run).forEach(function(id){var r=run[id];if(r&&!r.fin)end(id)});MP.typing=false;tap('assistente_zitto')}
@@ -4189,7 +4189,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     function vis(e){return e&&e.offsetParent!==null&&!e.closest('[hidden]')}
     function sezH(){var hs=[].slice.call(document.querySelectorAll('.vhd h1')).filter(vis);return hs[0]||null}
     window.__sezNome=function(){var h=sezH();return h?(h.textContent||'').replace(/\s+/g,' ').trim():'Panoramica'};
-    window.__sezSpiega=function(n){var h=sezH(),sub='';if(h){var hd=h.closest('.vhd'),p=hd&&hd.querySelector('p');sub=p?(p.innerHTML||'').trim():''}
+    window.__sezSpiega=function(n){var h=sezH(),sub='';if(h){var hd=h.closest('.vhd'),p=hd&&hd.querySelector('p');sub=p?(p.innerHTML||'').trim():'';if(/^Un attimo/.test(sub))sub=''}
       var t=SP[n]||sub||'';if(n==='Dichiarazione dei redditi'&&sub)t=sub+' '+t;
       return '<b>'+esc(n)+'</b><br>'+(t||'Chiedimi pure quello che vuoi sapere di questa sezione.')+' <span class="mpsz">Se hai un dubbio, scrivimi qui sotto.</span>'};
     var _s3=say;say=function(h,cb){MP.lastSez=window.__sezNome();return _s3.apply(this,arguments)};
