@@ -126,6 +126,7 @@ def _per_pagina(d: dict, c: str = "") -> dict:
             "rev": _revisione(c, d), "docs": _documenti(sch), "prec": sch.get("ricavi_anno_precedente"),
             "mailv": _mail_verificata(c), "pag": _pagamento(c),
             "fatti": _fatti(d, sch), "bolli": _bolli_pagina(sch), "passate": _passate(sch), "guide": _guide_pagina(),
+            "vers": _versato_anno(sch),
             "anno": _anno_pagina(d), "prev": _previsionale(d), "storico": ((d.get("_storico") or [])[-12:] or [_istantanea(d)])}
 
 
@@ -181,6 +182,22 @@ def _bolli_pagina(sch: dict) -> list:
     except Exception as e:
         print(f"prova: bolli {e}")
         return []
+
+
+def _versato_anno(sch: dict) -> float:
+    """Quanto la persona ha versato quest'anno con gli F24 che ha caricato (le ricevute)."""
+    import datetime
+    import scheda as S
+    try:
+        f24 = sch.get("f24_pagati") or []
+        if not f24:
+            return 0
+        anno = str(datetime.date.today().year)
+        return round(sum(r.get("importo") or 0 for r in S.interpreta_f24(f24)["righe"]
+                         if str(r.get("data_versamento") or "")[:4] == anno), 2)
+    except Exception as e:
+        print(f"prova: versato {e}")
+        return 0
 
 
 def _passate(sch: dict) -> list:
