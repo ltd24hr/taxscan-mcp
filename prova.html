@@ -395,6 +395,13 @@ html body #hdr nav button{font-size:clamp(13px,1.3vw,21px);padding:6px 10px 9px}
 /* v57: Ottimizzazione fiscale ricostruita: fattura e micro-attività */
 .oup{text-align:center;padding:34px 20px;border:2px dashed var(--line,#c9d1e6);background:var(--surface,#fff)}.oup.drag{border-color:#4355cc;background:#f3f5ff}
 .oup b{display:block;font-size:21px;margin:6px 0 4px}.oup .cta{margin-top:12px}
+.oup .oupt{font-size:17px;font-weight:600;color:var(--ink);margin:0 0 6px}#oup .onav{display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 12px}#oup .onav .cta{margin-top:6px}
+.ostep{display:flex;flex-wrap:wrap;align-items:center;gap:6px;list-style:none;margin:0;padding:0}.ostep li{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--mute,#7b84a3)}
+.ostep li+li:before{content:'';display:block;width:24px;height:2px;background:var(--line,#dfe3ef);margin-right:2px}.ostep i{font-style:normal;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;background:#e3e7f5;color:var(--ink2,#4a5578)}
+.ostep li.cur{color:var(--ink,#122452)}.ostep li.cur i{background:#4355cc;color:#fff}.ostep li.ok{color:var(--ink2,#4a5578)}.ostep li.ok i{background:#dff3e8;color:#14794a}
+.ostep button{background:none;border:0;padding:4px 2px;margin:0;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;border-radius:8px}.ostep button:hover{color:#4355cc}.ostep button:focus-visible{outline:2px solid #4355cc;outline-offset:2px}
+.ofh .otime{margin-left:auto}
+.onext ol{margin:8px 0 12px 20px;padding:0}.onext li{margin:4px 0;line-height:1.45}.onext b{font-size:17px}
 .ofts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:8px 0}
 .oft{border:1px solid var(--line,#d6dbe8);border-radius:12px;padding:12px 14px;background:var(--surface,#fff)}.oft.off{opacity:.55}.oft.no{border-style:dashed}
 .ofh{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px}.ofh b{overflow-wrap:anywhere}
@@ -619,7 +626,7 @@ html:not(.settled) .bnr{display:none}
 .orig{font-size:13px;font-weight:600;color:#087308}
 .ovbox iframe{width:100%;height:70vh;border:1px solid var(--line);border-radius:10px;margin:8px 0 10px;background:#fff}
 /* niente barra di avanzamento: se non c'e' il pulsante per tornare indietro, la fascia sparisce */
-.oshell .ofase:not(:has(.oback)){display:none}
+.oshell .ofase:not(:has(.oback)):not(:has(.ostep)){display:none}
 #bview,#pview{padding-bottom:20px}
 .bpc{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);padding:14px 16px;margin-bottom:12px}.bpc.ok{border-left-color:var(--ok)}.bpc.no{opacity:.6}
 .bpt{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.bpt h3{margin:0;font-size:18px}.bptag{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:3px 9px;white-space:nowrap}.bpc.ok .bptag{color:var(--ok);background:none;border:1px solid var(--ok)}
@@ -2410,11 +2417,15 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   // ---- impalcatura: due schede in alto, il contenuto sotto
   function oRender(){var op=$('opane');if(!op)return;oStato();var ovx=$('o3ovl');if(ovx)ovx.remove();
     var n=OT.open,F=OTN[n-1];
-    var h='<div class="oshell sm" id="oshell"><div class="ofase" id="ofase"><div class="ofh">'+(n>1?'<button class="lnk2 oback" id="o_back">‹ '+(n===2?'Fatture':'Domande')+'</button>':'')+
+    // v128: i 3 passi sempre visibili (al posto di «‹ Fatture»): quelli fatti si toccano per tornarci
+    var ST=['Fatture','Domande','Risparmio'];
+    var h='<div class="oshell sm" id="oshell"><div class="ofase" id="ofase"><div class="ofh"><ol class="ostep" aria-label="I passi dell\'ottimizzazione">'+ST.map(function(s,i){var k=i+1,cl=k===n?'cur':k<n?'ok':'',go=k<n;
+        return '<li class="'+cl+'"'+(k===n?' aria-current="step"':'')+'>'+(go?'<button type="button" data-st="'+k+'">':'<span>')+'<i aria-hidden="true">'+(k<n?'✓':k)+'</i>'+s+(go?'</button>':'</span>')+'</li>'}).join('')+'</ol>'+
+        (n===1&&!OT.inv.length?'<span class="otime">circa 5 minuti</span>':'')+
       '</div></div>'+
       '<section class="odos" id="odos" aria-live="polite"><div class="opanel act" id="opn'+n+'"><div class="obody" id="obody"></div></div></section></div>';
     op.innerHTML=h;
-    var bk=$('o_back');if(bk)bk.onclick=function(){if(OT.busy)return;OT.open=n-1;OT.qpeso=null;tap('ott_indietro_'+n);oRender();oParla()};
+    [].forEach.call(op.querySelectorAll('[data-st]'),function(x){x.onclick=function(){if(OT.busy)return;var k=+x.dataset.st;OT.open=k;OT.qpeso=null;tap('ott_passo_'+k);oRender();oParla()}});
     ({1:oP1,2:oP2,3:oP3})[OT.open]($('obody'));oPh()}
   function oSub(n){if(n===1&&OT.done[1]){var k=oUsate().length;return k+(k===1?' fattura letta':' fatture lette')}
     if(n===3&&OT.done[3]&&OT.ris>0)return 'Circa '+eur(OT.ris)+' l\'anno';
@@ -2445,7 +2456,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     '«Trovo clienti in Italia per un\'azienda estera e prendo una provvigione su ogni contratto firmato»',
     '«Oltre alla consulenza di marketing ho preparato dei modelli di email che vendo anche online»'];
   function oP1(b){var h='';
-    if(!OT.inv.length){h+='<div class="kbox oup" id="oup"><b>Carica le fatture</b> <span class="otime">3 passi · circa 5 minuti</span><p class="onote">Una o più, in PDF, foto, XML o Excel. Leggo le righe del lavoro e chi è il cliente: non conservo né il nome del cliente né il file.</p><div class="onav"><button class="cta s o2" id="o_up">Carica le fatture</button>'+(window.TS_C?'<button class="lnk2" id="o_fic">Oppure prendile da Fatture in Cloud</button>':'')+'</div><p class="onote oex">Non hai una fattura sotto mano? <button class="lnk2" id="o_ex">Prova con un esempio</button>: vedi tutto il percorso, fino a quanto si risparmia.</p></div>'}
+    if(!OT.inv.length){h+='<div class="kbox oup" id="oup"><p class="oupt">Parto dalle fatture che hai emesso: una o più, in PDF, foto, XML o Excel.</p><div class="onav"><button class="cta s o2" id="o_up">Carica le fatture</button>'+(window.TS_C?'<button class="lnk2" id="o_fic">oppure prendile da Fatture in Cloud</button>':'')+'</div><p class="onote">Leggo le righe del lavoro e che tipo di cliente è: non conservo né il nome del cliente né il file.</p><p class="onote oex">Non hai una fattura sotto mano? <button class="lnk2" id="o_ex">Prova con un esempio</button>: vedi tutto il percorso, fino a quanto si risparmia.</p></div>'}
     else{h+='<div class="kbox"><div class="ofts">'+OT.inv.map(function(v,i){return oCard(v,i)}).join('')+'</div><div class="onav"><button class="lnk2" id="o_up">+ Carica un\'altra fattura</button>'+(window.TS_C?'<button class="lnk2" id="o_fic">+ Prendile da Fatture in Cloud</button>':'')+'</div></div>';
       if(oUsate().length)h+='<div class="oask"><button class="cta s o2" id="o_dsk">'+(OT.done[1]?'Rifai le domande con queste fatture':'Continua: qualche domanda sul tuo lavoro')+'</button>'+(OT.done[1]&&OT.micro?'<button class="och" id="o_vai2">Torna alle domande</button>':'')+'</div>'}
     h+='<input type="file" id="o_file" multiple accept=".xml,.p7m,.pdf,.xlsx,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden><div id="o1wait" class="onote" aria-live="polite"></div>';
@@ -2721,6 +2732,10 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
         x.rows.map(function(r){return '<tr class="onew"><td>'+oEsc(r.m.riga_fattura||r.m.nome)+'</td><td>'+oEsc(r.m.codice_ateco)+'</td><td>'+pc(r.m.coefficiente)+'</td><td>'+eur(r.eur)+'</td></tr>'}).join('')+
         '<tr class="otot"><td>Totale</td><td></td><td></td><td>'+eur(v.importo||0)+'</td></tr></table></div><p class="onote">Stesso totale per il cliente: cambia solo come le prestazioni sono divise sulle righe.</p></div>'});
     if(sc.some(function(m){return m.coefficiente<=0.62}))h+='<div class="kbox owarn2"><b>Da sapere:</b> per commercio o intermediazione di solito servono la Camera di Commercio e l\'INPS Commercianti, con contributi minimi fissi (circa 4.600 € l\'anno, circa 3.000 € con la riduzione del 35%). Nel calcolo <b>non li ho inclusi</b>.</div>';
+    // v128: alla fine del risultato, cosa fare adesso
+    var tkL=[];if(!es&&d>0)try{tkL=oTd3(R,d)||[]}catch(e){}
+    if(es)h+='<div class="kbox onext"><b>Cosa fare adesso</b><ol><li>Carica una fattura vera: rifaccio il calcolo sul tuo lavoro.</li><li>Rispondi alle domande: solo «sì» o «no».</li><li>Scegli quanto pesa ogni attività e guarda il risparmio vero.</li></ol><div class="onav"><button class="cta s o2" id="o_exmie2">Carica le mie fatture</button></div></div>';
+    else if(tkL.length)h+='<div class="kbox onext"><b>Cosa fare adesso</b><p class="onote">Per ottenere davvero questo risparmio, in ordine:</p><ol>'+tkL.slice(0,4).map(function(t){return '<li>'+oEsc(t.titolo)+'</li>'}).join('')+'</ol><div class="onav"><button class="cta s o2" id="o_gotd">Li trovi in Da fare, con le spiegazioni</button></div></div>';
     var PG=window.TS_SRV&&window.TS_SRV.pag;
     if(es){}else if(PG&&PG.on&&!PG.ok)h+='<div class="kbox o3act o3buy"><div><b>Il report completo è per chi attiva TaxScan</b><p class="onote">Il calcolo attività per attività, la fattura rifatta e i passi da seguire con me. <b>Offerta di lancio: 12 mesi a 47 € invece di 589 €.</b> Se non ottieni un risparmio fiscale almeno doppio rispetto al costo, ti rimborsiamo tutto.</p></div><div class="onav"><a class="cta s o2" id="o_buy" href="'+oEsc(PG.link||'/acquista')+'">Attiva TaxScan a 47 €</a></div></div>';
     else h+='<div class="kbox o3act"><div><b>Il report dettagliato</b><p class="onote">Come si arriva al risparmio, attività per attività, la fattura rifatta e i passi per ottenerlo.'+(OT.mailInv?' Te l\'ho inviato via email.':'')+'</p></div><div class="onav"><button class="cta s o2" id="o_pdf">Scarica il report PDF</button>'+(OT.sbloccato?'<button class="lnk2" id="o_rinv">Inviamelo di nuovo via email</button>':'')+'</div></div>';
@@ -2729,6 +2744,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     var tk=oTd3(R,d);if(!es){window.__tdSet('ott',d>0?tk:[],d>0?'Risparmio stimato '+eur(d)+' l\'anno':'');if(d>0)oTdAi(d)}
     [].slice.call(b.querySelectorAll('[data-p]')).forEach(function(c){c.onclick=function(){OT.peso[c.getAttribute('data-p')]=c.getAttribute('data-l');OT.repVecchio=true;tap('ott_peso');oSaveSoon();var y=scrollY;oRender();scrollTo(0,y);oP3Msg(true)}});
     var g=$('o_gotd');if(g)g.onclick=function(){tap('ott_apri_dafare');showView('t')};
+    var em2=$('o_exmie2');if(em2)em2.onclick=function(){var e1=$('o_exmie');if(e1)e1.click()};
     var em=$('o_exmie');if(em)em.onclick=function(){tap('ott_esempio_mie');OT.inv=[];OT.done={};OT.micro=null;OT.scelte={};OT.peso={};OT.open=1;oRender();scrollTo(0,0);say('Carica le <b>tue fatture</b>: rifaccio il calcolo sul tuo lavoro vero.')};
     var ob=$('o_buy');if(ob)ob.onclick=function(){tap('ott_vai_acquista')};
     if($('o_pdf'))$('o_pdf').onclick=function(){oReport2(null,true)};var rv=$('o_rinv');if(rv)rv.onclick=function(){oReport2(oMail(),false)};
