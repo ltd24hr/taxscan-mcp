@@ -196,7 +196,13 @@ def _passate(sch: dict) -> list:
         ini = S._inizio(sch.get("data_apertura"))
         pagate = set(str(x) for x in (sch.get("scadenze_pagate") or []))
         out = []
-        for v in S._scadenze_con_importi(S._normalizza(sch), da):
+        voci = S._scadenze_con_importi(S._normalizza(sch), da)
+        try:   # quelle coperte da un F24 caricato (la quietanza) sono pagate anche se la persona non le ha segnate
+            import dashboard
+            pagate |= dashboard.scadenze_coperte_da_f24(sch, [v["data"] for v in voci])
+        except Exception:
+            pass
+        for v in voci:
             if not (da.isoformat() <= v["data"] < oggi.isoformat()) or v["data"] in pagate or not v.get("righe"):
                 continue
             if ini and v["data"][:4] < str(ini[0]):

@@ -46,6 +46,35 @@ def _avviso(a) -> dict:
     return {"livello": "informativo", "titolo": "", "testo": str(a)}
 
 
+def scadenze_coperte_da_f24(scheda_utente: dict, date_scadenze) -> set:
+    """Le scadenze che risultano pagate dagli F24 caricati (la quietanza): un F24 con imposta o contributi versati
+    tra 45 giorni prima e 150 giorni dopo la data copre quella scadenza (dopo, di solito, con il ravvedimento)."""
+    from datetime import timedelta
+    import scheda as _S
+    out = set()
+    try:
+        f24 = scheda_utente.get("f24_pagati") or []
+        if not f24:
+            return out
+        versamenti = []
+        for r in _S.interpreta_f24(f24)["righe"]:
+            if r.get("categoria") in ("imposta_sostitutiva", "inps_separata", "inps_artigiani", "inps_commercianti") and r.get("data_versamento"):
+                try:
+                    versamenti.append(date.fromisoformat(str(r["data_versamento"])[:10]))
+                except Exception:
+                    pass
+        for d in date_scadenze or []:
+            try:
+                dd = date.fromisoformat(str(d)[:10])
+            except Exception:
+                continue
+            if any(dd - timedelta(days=45) <= v <= dd + timedelta(days=150) for v in versamenti):
+                out.add(dd.isoformat())
+    except Exception as e:
+        print(f"dashboard: scadenze coperte da F24 {e}")
+    return out
+
+
 def costruisci(scheda_utente: dict, accantonamento_attuale: float = 0.0) -> dict:
     """Dati della dashboard dalla scheda. Restituisce {'errore': ...} se la scheda e' incompleta."""
     quadro = S.genera_quadro(scheda_utente)
@@ -62,7 +91,7 @@ def costruisci(scheda_utente: dict, accantonamento_attuale: float = 0.0) -> dict
     prec = quadro.get("anno_precedente", {}) or {}
     scadenze = piano.get("scadenze", []) or []
     # le scadenze che la persona ha gia' segnato come pagate (anche prima della data) non sono piu' da pagare
-    _pagate = set(str(x) for x in (scheda_utente.get("scadenze_pagate") or []))
+    _pagate = set(str(x) for x in (scheda_utente.get("scadenze_pagate") or [])) | scadenze_coperte_da_f24(scheda_utente, [x.get("data") for x in scadenze])
     if _pagate:
         scadenze = [x for x in scadenze if str(x.get("data") or "") not in _pagate]
     mensile = piano.get("piano_mensile", []) or []

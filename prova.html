@@ -1019,6 +1019,7 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 #stage>.vivo{position:relative}#stage>.vivo>.pvX{opacity:.55}#stage>.vivo:hover>.pvX,#stage>.vivo>.pvX:focus{opacity:1}
 .gtot .gtasca{display:block!important;color:#14532d}.gtasca{flex:1 1 100%;background:#e9f7ef;color:#14532d;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45;margin-bottom:6px}.gtasca b{color:#0f3d22}
 .gnet{margin:8px 0 4px;border:1px solid var(--line,#dfe3ef);border-radius:12px;padding:10px 12px;background:var(--surface,#fff)}.gnet summary{cursor:pointer;font-weight:600;color:#4355cc}.gnet .g2{margin-top:10px;align-items:end}.gnetout p{margin:0 0 8px}
+.gric{margin-top:8px}.glink{background:none;border:0;padding:0;font:inherit;color:#4355cc;font-weight:600;text-decoration:underline;cursor:pointer}
 #mcat{display:none}
 @media (min-width:901px){#navFa{display:none!important}}
 @media (max-width:900px){html body #hdr nav button[data-nav=g],html body #hdr nav button[data-nav=b]{display:none!important}#hdr nav #navFa{order:2}}
@@ -4745,7 +4746,9 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     if(L.length)h+='<div class="glist">'+L.map(function(x,i){return '<div class="grow gscr'+(i===0?' first':'')+'"><div class="gmain"><b>'+esc(x.d)+' · '+esc(x.e)+'</b><span>Imposta '+esc(x.i)+' · Contributi '+esc(x.c)+'</span></div><span class="gst'+(i===0?' b':'')+'">'+esc(x.t)+'</span>'+
       '<div class="gbt">'+(C&&x.iso?'<a class="gmini pri" href="/d/'+encodeURIComponent(C)+'/f24?data='+x.iso+'" target="_blank" rel="noopener" data-t="scad_f24">Prepara l\'F24</a>':'')+
       // v130: si segna come pagata anche prima della data (chi paga qualche giorno prima)
-      (C&&x.iso?'<button type="button" class="gmini" data-pag="scadenza" data-k="'+x.iso+'" data-fut="1">L\'ho pagata</button>':'')+'</div></div>'}).join('')+'</div>';
+      (C&&x.iso?'<button type="button" class="gmini" data-pag="scadenza" data-k="'+x.iso+'" data-fut="1">L\'ho pagata</button>':'')+'</div></div>'}).join('')+'</div>'+
+      // v132: la ricevuta dell'F24 (quietanza) segna da sola la scadenza come pagata e aggiorna i conti
+      (C?'<p class="gnota gric">Hai già pagato? <button type="button" class="glink" data-ric="1">Carica la ricevuta dell\'F24</button>: segno io la scadenza come pagata e aggiorno i conti.</p><div class="gnota" id="gRicE" role="status" aria-live="polite"></div>':'');
     var AQ=((G.dati&&G.dati.acquisti)||[]).filter(function(a){return !a.pagato});
     if(AQ.length)h+='<h2 class="gh2">IVA sugli acquisti esteri</h2><div class="glist">'+AQ.map(function(a){return '<div class="grow"><div class="gmain"><b>'+(a.scad_iva<oggi()?'<span class="gko">Scaduto il ':'Entro il ')+dIt(a.scad_iva)+(a.scad_iva<oggi()?'</span>':'')+' · IVA '+esc(a.fornitore.nome)+'</b><span>F24 sezione Erario: codice <b>'+a.codice+'</b>, anno '+a.data.slice(0,4)+', importo '+eur(a.iva)+'</span></div><div class="gbt"><button type="button" class="gmini" data-a2="ae">Apri</button></div></div>'}).join('')+'</div>';
     if(P.length)h+='<h2 class="gh2">Già passate</h2><p class="gnota">Se le hai pagate, segnale. Se no, puoi metterti in regola con il ravvedimento: sanzione ridotta e pochi interessi. <a href="/ravvedimento" target="_blank" rel="noopener">Calcola quanto costa</a>.</p><div class="glist">'+P.map(function(x){return '<div class="grow"><div class="gmain"><b>'+dIt(x.d)+' · '+esc(x.e)+'</b><span>'+eur(x.t)+' · scaduta da '+x.g+' giorni</span></div><div class="gbt"><button type="button" class="gmini" data-pag="scadenza" data-k="'+x.d+'">L\'ho pagata</button>'+(C?'<a class="gmini pri" href="/d/'+encodeURIComponent(C)+'/f24?data='+x.d+'" target="_blank" rel="noopener">Non l\'ho pagata</a>':'')+'</div></div>'}).join('')+'</div>';
@@ -4766,7 +4769,15 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       if(window.__tdSet)try{window.__tdSet('prev',[{titolo:'Valuta acconti più bassi (metodo previsionale)',tipo:'verifica',perche:'Quest\'anno incassi meno dell\'anno scorso: gli acconti possono essere circa '+eur(p.risp)+' più bassi.',come:'Nell\'F24 dell\'acconto scrivi l\'importo calcolato sulla previsione dell\'anno, con un margine di prudenza. Se poi l\'imposta risulta più alta, si paga la differenza con sanzione e interessi.'}],'Scadenze e F24')}catch(e){}
       if(box)box.querySelector('.gact').innerHTML='<p><b>Fatto:</b> lo trovi in Da fare.</p>'}});[].forEach.call(el.querySelectorAll('[data-a2]'),function(b){b.onclick=function(){apri(b.dataset.a2)}});[].forEach.call(el.querySelectorAll('[data-pag]'),function(b){b.onclick=function(){if(!C)return;b.disabled=true;
       fetch('/api/prova/pagato',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:C,tipo:b.dataset.pag,k:b.dataset.k,v:true})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok&&b.dataset.fut){b.textContent='Segnata come pagata';setTimeout(function(){location.reload()},700);return}if(j&&j.ok){SRV.bolli=j.bolli||[];SRV.passate=j.passate||[];disegna();try{window.__heroRender&&window.__heroRender()}catch(e){}}else b.disabled=false}).catch(function(){b.disabled=false})}});
-    [].forEach.call(el.querySelectorAll('[data-t]'),function(a){a.addEventListener('click',function(){tp(a.dataset.t)})})}
+    [].forEach.call(el.querySelectorAll('[data-t]'),function(a){a.addEventListener('click',function(){tp(a.dataset.t)})});
+    [].forEach.call(el.querySelectorAll('[data-ric]'),function(b){b.onclick=function(){if(!C)return;var fi=document.createElement('input');fi.type='file';fi.multiple=true;fi.accept='.pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,application/pdf,image/*';
+      fi.onchange=function(){var fs=[].slice.call(fi.files||[]).slice(0,4),st=$('gRicE');if(!fs.length)return;if(fs.some(function(f){return f.size>8e6})){st.textContent='Un file è troppo grande (massimo 8 MB): prova con una foto o con il PDF originale.';return}
+        tp('scad_ricevuta');st.textContent='Leggo la ricevuta… ci vuole qualche secondo.';b.disabled=true;
+        Promise.all(fs.map(function(f){return new Promise(function(ok,ko){var r=new FileReader();r.onload=function(){ok({nome:f.name,tipo:f.type,dati:String(r.result).split(',')[1]||''})};r.onerror=ko;r.readAsDataURL(f)})}))
+        .then(function(files){return fetch('/api/prova/documento',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:C,files:files})}).then(function(r){return r.json()})})
+        .then(function(j){b.disabled=false;if(!j||!j.ok){st.textContent=(j&&j.errore)||'Non sono riuscito a leggerla: riprova tra poco.';return}
+          st.innerHTML=(j.messaggi||[]).map(esc).join('<br>')+(j.cambiato?'<br><b>Aggiorno le scadenze…</b>':'');if(j.cambiato)setTimeout(function(){location.reload()},3500)})
+        .catch(function(){b.disabled=false;st.textContent='Non sono riuscito a leggerla: riprova tra poco.'})};fi.click()}})}
 
   // ---------- azioni
   function err(id,t){var e=$(id);if(e)e.innerHTML=t}
