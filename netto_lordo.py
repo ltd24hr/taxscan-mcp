@@ -26,7 +26,7 @@ def pagina() -> str:
 .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:12px 0}.f label{min-width:0}.f select,.f input{width:100%;max-width:100%;box-sizing:border-box}
 .f label{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:14.5px}
 .f input,.f select{font:inherit;font-size:16px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
-.f .chk{flex-direction:row;align-items:center;gap:8px;font-weight:500}.f .chk input{width:auto;flex:none}
+.f .chk{flex-direction:row;align-items:center;gap:8px;font-weight:500}.f .chk input{width:auto;flex:none}.f [hidden]{display:none!important}
 @media(max-width:560px){.f{grid-template-columns:minmax(0,1fr)}}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
 th,td{padding:10px 8px;border-top:1px solid var(--line);text-align:left}
