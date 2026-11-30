@@ -4194,7 +4194,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       return '<b>'+esc(n)+'</b><br>'+(t||'Chiedimi pure quello che vuoi sapere di questa sezione.')+' <span class="mpsz">Se hai un dubbio, scrivimi qui sotto.</span>'};
     var _s3=say;say=function(h,cb){MP.lastSez=window.__sezNome();return _s3.apply(this,arguments)};
     // entrando in una sezione nuova l'avatar fa una sola breve onda: la spiegazione arriva solo se lo tocchi
-    var ult='';setInterval(function(){var n=window.__sezNome();if(n!==ult){var era=ult;ult=n;if(era&&n!=='Panoramica'){try{mpCue(true)}catch(e){}}}},700);
+    var ult='';setInterval(function(){var n=window.__sezNome();if(n!==ult){var era=ult;ult=n;var bb=$('dbub');if(era&&bb&&!bb.hidden){bb.hidden=true;MP.last=null}if(era&&n!=='Panoramica'){try{mpCue(true)}catch(e){}}}},700);
   })();
 
   // ================= v96: in cima alla Panoramica i tre numeri che contano (incassi e soglia, quanto mettere da parte, prossima scadenza) =================
