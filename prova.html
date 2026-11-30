@@ -1652,6 +1652,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
 <script>
 (function(){
   var D={nome:'Marco',perc:22,netto:'32.744',imp:'3.951',imp2:'8.417'};
+  window.__quotaPerc=+D.perc||0; // v131: la quota da mettere da parte, per «Nuova fattura»
   var INCASSATO=42000,SOGLIA=85000;
   function riskMsg(){var r=INCASSATO/SOGLIA;
     if(r<.7)return 'Sei <b>in regola</b>. Nessun rischio di superare gli 85.000 € con l\'andamento attuale.';
@@ -4392,7 +4393,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function $(i){return document.getElementById(i)}
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function eur(v){var n=Math.round((+v||0)*100)/100,neg=n<0;n=Math.abs(n);var p=n.toFixed(2).split('.');return (neg?'−':'')+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1]+' €'}
-  function num(s){var t=String(s==null?'':s).trim();if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');return parseFloat(t.replace(/[^\d.-]/g,''))||0}
+  function num(s){var t=String(s==null?'':s).trim();if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/\.(?=\d{3}(\D|$))/g,''); // v131: 1.500 = millecinquecento
+    return parseFloat(t.replace(/[^\d.-]/g,''))||0}
   function dIt(iso){var p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''}
   function oggi(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
   function piu(iso,g){var p=iso.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]+g);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -4564,7 +4566,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     h+=f.prev?'<div class="gact"><button type="button" class="gbtn pri" data-a="salvaprev">Salva il preventivo</button></div><div class="gerr" id="gfE" role="alert"></div></div>':'<div class="gact"><button type="button" class="gbtn" data-a="bozza">Salva bozza</button><button type="button" class="gbtn pri" data-a="emetti">Emetti la fattura</button></div><div class="gerr" id="gfE" role="alert"></div></div>';
     return h}
   // v131: quanto resta in tasca di questa fattura, con la quota da mettere da parte calcolata sulla situazione della persona
-  function quotaP(){var p=0;try{p=+(window.D&&window.D.perc)||0}catch(e){}return p>0&&p<80?p:0}
+  function quotaP(){var p=+window.__quotaPerc||0;return p>0&&p<80?p:0}
   function tascaHtml(t){var p=quotaP(),b=(t.imp||0)+(t.riv||0);if(!p||!(b>0))return '';var q=b*p/100;
     return '<div class="gtasca"><span>Di questa fattura ti restano in tasca circa <b>'+eur(b-q)+'</b>: metti da parte '+eur(q)+' (il '+p+'%) per imposta e contributi.</span></div>'}
   function totHtml(t){return tascaHtml(t)+'<div><span>Imponibile</span><b>'+eur(t.imp)+'</b></div>'+(t.riv?'<div><span>Rivalsa INPS 4%</span><b>'+eur(t.riv)+'</b></div>':'')+(t.add?'<div><span>Rimborso bollo</span><b>'+eur(t.add)+'</b></div>':'')+'<div><span>IVA</span><b>'+eur(0)+'</b></div><div class="gtt"><span>Totale</span><b>'+eur(t.tot)+'</b></div>'}
@@ -4871,7 +4873,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function eur(v){var n=Math.round((+v||0)*100)/100,neg=n<0;n=Math.abs(n);var p=n.toFixed(2).split('.');return (neg?'−':'')+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+p[1]+' €'}
   function eur0(v){return eur(v).replace(/,\d\d €$/,' €')}
-  function num(s){var t=String(s==null?'':s).trim();if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');return parseFloat(t.replace(/[^\d.-]/g,''))||0}
+  function num(s){var t=String(s==null?'':s).trim();if(/,/.test(t))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/\.(?=\d{3}(\D|$))/g,''); // v131: 1.500 = millecinquecento
+    return parseFloat(t.replace(/[^\d.-]/g,''))||0}
   function inp(v){v=+v||0;return v?String(Math.round(v*100)/100).replace('.',','):''}
   function tp(k){try{tap(k)}catch(e){}}
   function post(op,x){x=x||{};x.c=C;x.op=op;return fetch('/api/prova/dichiarazione',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(x)}).then(function(r){return r.json()})}
