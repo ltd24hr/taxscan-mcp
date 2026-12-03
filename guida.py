@@ -1,4 +1,4 @@
-"""TaxScan - la Guida al Risparmio - Forfettario 2027, gratuita in cambio dei contatti.
+"""TaxScan - la Guida al Risparmio Fiscale - Forfettario 2027, gratuita in cambio dei contatti.
 
 Percorso (deciso con il titolare):
 1. pagina pubblica /guida-forfettario-2027 con il modulo: nome, email, cellulare, lavoro, privacy e consenso a
@@ -30,8 +30,8 @@ import emailtpl
 QUI = Path(__file__).parent
 BASE_PDF = QUI / "static" / "guida" / "guida_base.pdf"
 COPERTINA = QUI / "static" / "guida" / "copertina.jpg"
-NOME_FILE = "Guida_al_Risparmio_Forfettario_2027_TaxScan.pdf"
-TITOLO = "Guida al Risparmio - Forfettario 2027"
+NOME_FILE = "Guida_al_Risparmio_Fiscale_Forfettario_2027_TaxScan.pdf"
+TITOLO = "Guida al Risparmio Fiscale - Forfettario 2027"
 CONSENSO_TESTO = ("Per avere la guida gratis accetto di ricevere da TaxScan email e SMS su tasse, scadenze e "
                   "servizi per la partita IVA. Posso cancellarmi quando voglio.")
 LAVORI = {"professionista": "Libero professionista", "cassa": "Professionista con cassa (albo)",
@@ -173,14 +173,13 @@ def _manda_codice_sms(lead: dict) -> dict:
     codice = f"{secrets.randbelow(1_000_000):06d}"
     _SMS_NUM[lead["cellulare"]] = per_num + [ora]
     try:
-        manda_sms(lead["cellulare"], f"{codice} e' il tuo codice TaxScan per la Guida al Risparmio. Scade tra 10 minuti.")
+        manda_sms(lead["cellulare"], f"{codice} e' il tuo codice TaxScan per la Guida al Risparmio Fiscale. Scade tra 10 minuti.")
     except Exception as e:
         print(f"guida: SMS non mandato: {e}")
         global ULTIMO_ERRORE_SMS
         ULTIMO_ERRORE_SMS = re.sub(r"\d{1,3}(\.\d{1,3}){3}", "x.x.x.x", str(e))[:160]   # mai la chiave: solo la risposta di Brevo
         _SMS_NUM[lead["cellulare"]] = _SMS_NUM.get(lead["cellulare"], [])[:-1]          # un invio fallito non conta nel limite
-        return {"ok": False, "errore": "Non riesco a mandare l'SMS in questo momento. Controlla il numero o riprova tra poco.",
-                "tecnico": ULTIMO_ERRORE_SMS}
+        return {"ok": False, "errore": "Non riesco a mandare l'SMS in questo momento. Controlla il numero o riprova tra poco."}
     invii.append(ora)
     _q("UPDATE guida_lead SET sms_hash=%s, sms_creato=%s, sms_tentativi=0, sms_invii=%s WHERE id=%s",
        (_h(codice, lead["id"]), ora, ",".join(f"{t:.0f}" for t in invii), lead["id"]), scrivi=True)
@@ -286,9 +285,9 @@ def _dopo_verifica(lead: dict) -> None:
     try:
         import auth
         link = f"{emailtpl.PUBLIC_URL}/guida/scarica/{lead['token']}"
-        auth.manda_email(lead["email"], "La tua Guida al Risparmio - Forfettario 2027", emailtpl.cornice(
+        auth.manda_email(lead["email"], "La tua Guida al Risparmio Fiscale - Forfettario 2027", emailtpl.cornice(
             f"Ecco la tua guida, {lead['nome'].split(' ')[0]}",
-            "<p>Grazie per aver confermato email e cellulare. Questa è la tua copia personale della <b>Guida al Risparmio - "
+            "<p>Grazie per aver confermato email e cellulare. Questa è la tua copia personale della <b>Guida al Risparmio Fiscale - "
             "Forfettario 2027</b>: quanto paghi, quando, e come pagare meno restando in regola.</p>"
             "<p>A febbraio ti mandiamo la versione aggiornata con i valori INPS 2027.</p>",
             ("Scarica la guida", link),
@@ -318,7 +317,7 @@ def pdf_personale(nome: str) -> bytes:
     c = canvas.Canvas(buf, pagesize=(w, h))
     c.setFont("Helvetica", 6.6)
     c.setFillColor(Color(0.6, 0.63, 0.72))
-    c.drawCentredString(w / 2, 19.6, f"Copia personale di {nome}")
+    c.drawRightString(w - 62.4 - 26, 19.6, f"Copia personale di {nome}")   # a destra, prima del numero di pagina
     c.save()
     timbro = PdfReader(io.BytesIO(buf.getvalue())).pages[0]
     out = PdfWriter()
@@ -372,7 +371,7 @@ def per_dashboard(c: str) -> bytes | None:
 def pagina() -> str:
     import privacy
     head = privacy.pagina().split("</style>", 1)[0].replace("<title>Privacy - TaxScan</title>",
-                                                             "<title>Guida al Risparmio - Forfettario 2027, gratis | TaxScan</title>")
+                                                             "<title>Guida al Risparmio Fiscale - Forfettario 2027, gratis | TaxScan</title>")
     opz = "".join(f'<option value="{k}">{_e(v)}</option>' for k, v in LAVORI.items())
     stile = """
 main{max-width:980px}
@@ -405,16 +404,16 @@ input.cod{letter-spacing:.4em;font-size:24px!important;text-align:center;font-we
 @media(max-width:760px){.eroe{grid-template-columns:minmax(0,1fr)}.cop{max-width:230px;margin:0 auto}.parti{grid-template-columns:minmax(0,1fr)}h1{font-size:27px}.f .due{grid-template-columns:minmax(0,1fr)}}
 """
     corpo = f"""</style>
-<meta name="description" content="Scarica gratis la Guida al Risparmio - Forfettario 2027: quanto paghi, le scadenze, le novità 2027 e come pagare meno in regola. 72 pagine illustrate, in parole semplici.">
-<meta property="og:title" content="Guida al Risparmio - Forfettario 2027, gratis">
+<meta name="description" content="Scarica gratis la Guida al Risparmio Fiscale - Forfettario 2027: quanto paghi, le scadenze, le novità 2027 e come pagare meno in regola. 72 pagine illustrate, in parole semplici.">
+<meta property="og:title" content="Guida al Risparmio Fiscale - Forfettario 2027, gratis">
 <meta property="og:image" content="{emailtpl.PUBLIC_URL}/guida/copertina.jpg">
 </head><body><main>
 <a href="/" style="text-decoration:none"><div class="logo">Tax<span>Scan</span></div></a>
 <div class="eroe">
-<div class="cop"><img src="/guida/copertina.jpg" alt="Copertina della Guida al Risparmio - Forfettario 2027, con i personaggi in plastilina intorno a un salvadanaio" width="900" height="1200"></div>
+<div class="cop"><img src="/guida/copertina.jpg" alt="Copertina della Guida al Risparmio Fiscale - Forfettario 2027: l'assistente di TaxScan mostra le tasse che scendono, con un salvadanaio e i personaggi della guida" width="900" height="1273"></div>
 <div>
 <div class="kick">Gratis · PDF · 72 pagine</div>
-<h1>Guida al Risparmio<br>Forfettario 2027</h1>
+<h1>Guida al Risparmio Fiscale<br>Forfettario 2027</h1>
 <p class="lead">Quanto paghi davvero, quando, e come pagare meno restando in regola. In parole semplici, con esempi veri e le novità della legge di bilancio 2027.</p>
 <ul class="punti">
 <li>Le nuove soglie 2027: 100.000 € per l'imposta, 85.000 € per l'IVA</li>

@@ -29,6 +29,10 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-txt);-webkit-fo
 a{color:inherit}
 ::selection{background:var(--accent);color:#fff}
 .w{max-width:1200px;margin:0 auto;padding:0 20px}
+.gmag{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:40px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:32px}
+.gmag-cop{display:block;border-radius:14px;overflow:hidden;box-shadow:0 18px 40px rgba(18,36,82,.18)}.gmag-cop img{display:block;width:100%;height:auto}
+.gmag .azioni{margin:20px 0 0;max-width:none;align-items:flex-start;flex-direction:row;justify-content:flex-start}
+@media(max-width:760px){.gmag{grid-template-columns:minmax(0,1fr);gap:20px;padding:20px}.gmag-cop{max-width:200px;margin:0 auto}}
 h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-height:1.06}
 .ser{color:var(--accent-ink)}
 .logo{font-family:"Poppins",var(--f-tit);font-weight:700;font-size:22px;line-height:1;text-decoration:none;color:var(--ink);white-space:nowrap}
@@ -496,6 +500,8 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
       <a href="#simula">Simulatore</a>
       <a href="#esempio">Un esempio</a>
       <a href="#prezzo">Prezzo</a>
+    <a href="#guida">Guida gratis</a>
+      <a href="#guida">Guida gratis</a>
       <a href="#domande">Domande</a>
     </nav>
     <div class="dx">
@@ -870,6 +876,25 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
     </div>
     <div class="storia vedi rq" id="rq" aria-live="polite">
       <noscript><p>Per fare il test serve JavaScript.</p></noscript>
+    </div>
+  </div>
+</section>
+
+<section class="sez" id="guida" aria-labelledby="t-guida" style="padding-top:0">
+  <div class="w">
+    <div class="gmag vedi">
+      <a class="gmag-cop" href="/guida-forfettario-2027?utm_source=home_guida" tabindex="-1" aria-hidden="true"><img src="/guida/copertina.jpg" alt="" width="900" height="1273" loading="lazy"></a>
+      <div>
+        <span class="pill">Guida gratuita · 72 pagine</span>
+        <h2 class="tit" id="t-guida" style="font-size:clamp(30px,3.6vw,48px)">Guida al Risparmio Fiscale<br><span class="ser">Forfettario 2027</span></h2>
+        <p class="testo">Quanto paghi davvero, le scadenze dell'anno e i modi in regola per pagare meno. In parole semplici, con esempi per ogni tipo di lavoro.</p>
+        <ul class="incl">
+          <li>Imposta e contributi spiegati con casi veri: professionisti, artigiani, commercianti</li>
+          <li>Il calendario di saldi e acconti, e l'F24 passo per passo</li>
+          <li>I 10 errori che costano di più, e come evitarli</li>
+        </ul>
+        <div class="azioni"><a class="btn btn-acc" href="/guida-forfettario-2027?utm_source=home_guida">Scaricala gratis</a></div>
+      </div>
     </div>
   </div>
 </section>
