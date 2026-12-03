@@ -88,6 +88,12 @@ def _per_pagina(d: dict, c: str = "") -> dict:
     """Quello che il server sa e la pagina usa: preferenze, regione, incassi segnati, salvadanaio, bandi veri, novita' normative."""
     import datetime
     sch = d.get("_scheda") or {}
+    if not sch and c:   # la pagina riceve i dati pubblici (senza i campi «_»): la scheda si legge a parte
+        try:
+            sch = (db.carica_dashboard(c) or {}).get("_scheda") or {}
+        except Exception as e:
+            print(f"prova: scheda non letta per la pagina: {e}")
+            sch = {}
     ag = d.get("agevolazioni") or {}
     # partita IVA e codice ATECO: dalla scheda o, se li' manca, da quello che si e' letto dal certificato nel colloquio
     cert = {}
@@ -1109,7 +1115,7 @@ def preferenze(c: str, dati) -> dict:
     return {"ok": True}
 
 
-_CHIAVI_APP = ("td", "pv", "chat", "modello")
+_CHIAVI_APP = ("td", "pv", "chat", "modello", "doc")
 
 
 def stato_app(c: str, chiave: str, dati) -> dict:
@@ -1524,6 +1530,11 @@ _SYS_OTTIMIZZA = (
     "o due sulla registrazione in contabilita'); se due fasi sono simili, uniscile in una voce sola. "
     "Per ogni micro-attivita': nome (verbo all'infinito, max 90 caratteri, come lo direbbe la persona), descrizione (una frase), collegamento "
     "(perche' e' connessa al lavoro fatto per quel cliente, una frase), fattura (id della fattura da cui nasce, per esempio f0, oppure vuoto), "
+    "REGOLA FISSA sulle fatture: in una fattura metti solo prestazioni che QUEL cliente ha davvero ricevuto, come risulta dalle righe o dai "
+    "dettagli della persona; non aggiungere lavori che la persona fa solo in generale. La vendita di prodotti gia' pronti a terzi (template, "
+    "corsi preregistrati, e-commerce, codici 47.xx) NON va mai dentro la fattura di un cliente di servizi: proponila con fattura vuota e "
+    "spiega in attenzione che si fattura a parte a chi compra e richiede l'iscrizione alla Camera di Commercio. "
+    "Non fare mai una domanda su una prestazione che hai gia' chiesto o che e' gia' tra le micro-attivita' proposte. "
     "categoria (nome semplice), codice_ateco (6 cifre NN.NN.NN), riga_fattura (esempio di riga di fattura separata che descrive con precisione "
     "quella prestazione), attenzione (vincoli concreti in una frase, oppure vuoto), dichiarata (true solo se la persona ha detto di farla), domanda (come la chiederebbe un bravo commercialista al cliente: linguaggio di tutti i giorni ma preciso e professionale, dando del tu, una sola domanda chiusa a cui si risponde si' o no, massimo 16 parole, concreta sul lavoro per quel cliente; per esempio «Per qualche cliente curi anche il sito web?» o «Oltre alla consulenza, emetti tu le fatture per conto del cliente?»; mai termini come micro-attivita', categoria o coefficiente). "
     "Indica anche l'attivita' principale come la capisci dalle fatture: descrizione semplice (massimo 12 parole) e codice ATECO; se il lavoro "

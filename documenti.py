@@ -95,7 +95,7 @@ def leggi(contenuto: bytes, nome: str = "", dichiarato: str = "") -> dict:
         r, _ = ai.genera_json_ottimizza(_SYS, testo[:30000], 3000)
         if isinstance(r, dict) and r.get("tipo"):
             return r
-    import ai
+    # (niente «import ai» qui: renderebbe «ai» locale e ogni PDF con testo finiva in UnboundLocalError, cioe' «illeggibile»)
     if not ai.attiva():
         raise ValueError("la lettura dei documenti non è disponibile in questo momento")
     b64 = base64.b64encode(contenuto).decode("ascii")

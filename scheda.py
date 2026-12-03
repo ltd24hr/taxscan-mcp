@@ -1395,8 +1395,12 @@ def _scadenze_con_importi(s: dict, data_oggi: date) -> list:
             return None
         r = {"sezione": sezione, "codice": codice, "anno_riferimento": anno_rif,
              "importo": round(importo, 2), "descrizione": descrizione}
+        if sezione == "IMU":
+            r["codice_ente"] = "sigla della tua provincia"
+            return r
         if sezione == "ERARIO":
-            r["rateazione"] = "0101"
+            if codice != "1791" and not codice.startswith("252"):
+                r["rateazione"] = "0101"   # 2° acconto e bollo non si rateizzano: campo vuoto
         else:
             r["periodo_da"], r["periodo_a"] = periodo
         return r
@@ -1456,6 +1460,31 @@ def _scadenze_con_importi(s: dict, data_oggi: date) -> list:
                      [f"{_eur(rata, 2)} € contributi fissi sul minimale"],
                      righe=[riga("INPS", "AF" if gest == "artigiani" else "CF", per[2], rata,
                                  "Contributi fissi " + gest, (f"{per[0]:02d}/{per[2]}", f"{per[1]:02d}/{per[2]}"))])
+
+    # --- diritto annuale alla Camera di Commercio: solo per chi e' iscritto al Registro delle imprese
+    # (artigiani e commercianti, impresa individuale). Si paga con il saldo di giugno, codice 3850, sezione
+    # "IMU e altri tributi locali". Base 44 EUR (sezione speciale); molte Camere aggiungono fino al 20%: 53 EUR.
+    if gest in ("artigiani", "commercianti") and not s.get("diritto_camerale_no"):
+        dc = float(s.get("diritto_camerale_importo") or D.DIRITTO_CAMERALE_MAX)
+        for a_dc in (anno, anno + 1):
+            d_dc = date(a_dc, 6, 30)
+            if d_dc < data_oggi or str(a_dc) in [str(x) for x in (s.get("diritto_camerale_pagato") or [])]:
+                continue
+            dett_dc = [f"{_eur(dc, 2)} € diritto annuale Camera di Commercio {a_dc} (codice 3850)"]
+            nota_dc = ["Diritto camerale: per un'impresa individuale è tra 44 e 53 €, dipende dalla tua Camera di Commercio "
+                       "(l'importo esatto è sul suo sito). Nell'F24 va nella sezione «IMU e altri tributi locali»: "
+                       "come codice ente scrivi la sigla della provincia della tua Camera (per esempio MI o RM)."]
+            r_dc = riga("IMU", "3850", a_dc, dc, f"Diritto annuale Camera di Commercio {a_dc}")
+            stessa = next((v for v in voci if v["data"] == d_dc.isoformat()), None)
+            if stessa:
+                stessa["importo"] = round(stessa["importo"] + dc, 2)
+                stessa["etichetta"] += " + diritto camerale"
+                stessa["dettaglio"] += dett_dc
+                stessa["righe"] += [r_dc]
+                stessa["note_f24"] = list(stessa.get("note_f24") or []) + nota_dc
+            else:
+                aggiungi(30, 6, a_dc, f"Diritto camerale {a_dc}", dc, dett_dc, righe=[r_dc], note=nota_dc)
+            break
 
     # --- bollo sulle fatture elettroniche (dalle fatture caricate): si somma alla scadenza dello stesso giorno, se c'e'
     pagati_bollo = set()

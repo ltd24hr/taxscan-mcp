@@ -126,7 +126,10 @@ def testo_semplice(v: dict) -> str:
     """Le righe in testo, da incollare in una mail o in un messaggio al commercialista."""
     righe = [f"Righe F24 - scadenza {_data_it(v['data'])} (stime: controlla prima di pagare)"]
     for r in v["righe"]:
-        if r["sezione"] == "ERARIO":
+        if r["sezione"] == "IMU":
+            righe.append(f"IMU E ALTRI TRIBUTI LOCALI - codice ente {r.get('codice_ente') or '-'}, codice tributo "
+                         f"{r['codice']}, anno {r['anno_riferimento']}, importo a debito {_eur(r['importo'])} EUR")
+        elif r["sezione"] == "ERARIO":
             righe.append(f"ERARIO - codice tributo {r['codice']}, rateazione {r.get('rateazione') or '-'}, "
                          f"anno {r['anno_riferimento']}, importo a debito {_eur(r['importo'])} EUR")
         else:
@@ -147,6 +150,7 @@ def pagina(v: dict, id_dashboard: str, pagamento: date | None = None) -> str:
         v = dict(v, righe=list(v["righe"]) + rav["righe"])
     erario = [r for r in v["righe"] if r["sezione"] == "ERARIO"]
     inps = [r for r in v["righe"] if r["sezione"] == "INPS"]
+    locali = [r for r in v["righe"] if r["sezione"] == "IMU"]
     totale = sum(r["importo"] for r in v["righe"])
 
     def tab_erario():
@@ -172,6 +176,16 @@ def pagina(v: dict, id_dashboard: str, pagamento: date | None = None) -> str:
                 "filiale azienda</b>. Per la gestione separata la matricola è il tuo codice fiscale; per artigiani e "
                 "commercianti è la tua posizione INPS. Non li conserviamo noi: li trovi sul tuo cassetto "
                 "previdenziale o te li dice il commercialista.</p>")
+
+    def tab_locali():
+        if not locali:
+            return ""
+        righe = "".join(
+            f"<tr><td>{h(r.get('codice_ente') or '')}</td><td><b>{h(r['codice'])}</b><span>{h(r['descrizione'])}</span></td>"
+            f"<td>{r['anno_riferimento']}</td><td class='n'>{_eur(r['importo'])}</td></tr>" for r in locali)
+        return ("<h2>Sezione IMU e altri tributi locali</h2><table><thead><tr><th>Codice ente</th><th>Codice tributo</th>"
+                "<th>Anno di riferimento</th><th class='n'>Importi a debito (€)</th></tr></thead><tbody>"
+                + righe + "</tbody></table>")
 
     if rav["righe"] or rav.get("giorni"):
         tot_r = sum(r["importo"] for r in rav["righe"])
@@ -256,7 +270,7 @@ Prima di pagare controlla questi punti:
 Un dubbio? Puoi far controllare queste righe a un professionista, quando vuoi: c'è la
 <a href="{h(D.CONTATTI['consulenza_gratuita'])}" style="color:var(--accent)">consulenza gratuita</a> di LTD24.</div>
 {box_ravv}
-{tab_erario()}{tab_inps()}{note}
+{tab_erario()}{tab_inps()}{tab_locali()}{note}
 <div class="tot"><span>Totale a debito</span><span>{_eur(totale)} €</span></div>
 <label class="ok noprint"><input type="checkbox" id="ho"><span>Ho controllato i dati e mi prendo la responsabilità del pagamento.</span></label>
 <div class="azioni noprint">

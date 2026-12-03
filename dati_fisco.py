@@ -32,6 +32,12 @@ GESTIONE_SEPARATA = {
 }
 
 # --- INPS artigiani e commercianti ---
+# Diritto annuale Camera di Commercio, impresa individuale in sezione speciale (artigiani, piccoli
+# commercianti): 44 EUR di base (88 EUR ridotti del 50% dal DL 90/2014); molte Camere aggiungono il 20% -> 53 EUR.
+# Codice tributo F24 3850. Fonte: guide diritto annuale 2026 delle Camere di Commercio.
+DIRITTO_CAMERALE_BASE = 44.0
+DIRITTO_CAMERALE_MAX = 53.0
+
 ARTIGIANI_COMMERCIANTI = {
     "minimale_reddito": 18_808,
     "soglia_aliquota_maggiorata": 56_224,
