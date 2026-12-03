@@ -131,7 +131,8 @@ def unisci(sch: dict, letto: dict, oggi: datetime.date | None = None) -> tuple[d
         f = letto.get("f24") or {}
         data = _data(f.get("data_versamento"))
         esistenti = list(sch.get("f24_pagati") or [])
-        chiavi = {(str(r.get("codice_tributo")), str(r.get("anno_riferimento")), round(float(r.get("importo") or 0), 2),
+        # stesso codice, stesso importo e stessa data = stessa riga (l'anno a volte si legge, a volte no)
+        chiavi = {(str(r.get("codice_tributo")), round(float(r.get("importo") or 0), 2),
                    str(r.get("data_versamento") or "")) for r in esistenti if isinstance(r, dict)}
         nuove, imposta, contributi, altro = [], 0.0, 0.0, 0.0
         for r in f.get("righe") or []:
@@ -145,7 +146,7 @@ def unisci(sch: dict, letto: dict, oggi: datetime.date | None = None) -> tuple[d
             riga = {"codice_tributo": cod, "anno_riferimento": an, "importo": round(imp, 2), "data_versamento": data or None}
             if r.get("rateazione"):
                 riga["rateazione"] = str(r["rateazione"])[:6]
-            k = (cod, str(an), round(imp, 2), str(data or ""))
+            k = (cod, round(imp, 2), str(data or ""))
             if k in chiavi:
                 continue
             chiavi.add(k)
