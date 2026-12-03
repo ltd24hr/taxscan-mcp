@@ -42,6 +42,7 @@ _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,200}\.[^@\s]{2,}$")
 _ok = False
 _lock = threading.Lock()
 _SMS_IP: dict = {}
+_SMS_NUM: dict = {}
 
 
 def _e(x):
@@ -106,10 +107,11 @@ def manda_sms(numero: str, testo: str) -> None:
     if not key:
         raise RuntimeError("BREVO_API_KEY non impostata")
     mitt = re.sub(r"[^A-Za-z0-9]", "", os.environ.get("SMS_MITTENTE", "TaxScan"))[:11] or "TaxScan"
-    r = requests.post("https://api.brevo.com/v3/transactionalSMS/send",
-                      headers={"api-key": key, "accept": "application/json", "content-type": "application/json"},
-                      json={"sender": mitt, "recipient": numero.lstrip("+"), "content": testo, "type": "transactional"},
-                      timeout=15)
+    corpo = {"sender": mitt, "recipient": numero.lstrip("+"), "content": testo, "type": "transactional"}
+    testa = {"api-key": key, "accept": "application/json", "content-type": "application/json"}
+    r = requests.post("https://api.brevo.com/v3/transactionalSMS/send", headers=testa, json=corpo, timeout=15)
+    if r.status_code == 404:   # versioni precedenti delle API Brevo
+        r = requests.post("https://api.brevo.com/v3/transactionalSMS/sms", headers=testa, json=corpo, timeout=15)
     if r.status_code >= 300:
         raise RuntimeError(f"Brevo SMS {r.status_code}: {r.text[:200]}")
 
@@ -163,7 +165,12 @@ def _manda_codice_sms(lead: dict) -> dict:
         return {"ok": False, "errore": f"Aspetta {int(60 - (ora - invii[-1]))} secondi prima di chiedere un altro SMS."}
     if len(invii) >= 3:
         return {"ok": False, "errore": "Hai già chiesto 3 SMS nell'ultima ora: riprova più tardi."}
+    # limite anche per numero (chi rifa' il modulo con lo stesso cellulare): 3 SMS l'ora, 6 al giorno
+    per_num = [t for t in _SMS_NUM.get(lead["cellulare"], []) if ora - t < 86400]
+    if len([t for t in per_num if ora - t < 3600]) >= 3 or len(per_num) >= 6:
+        return {"ok": False, "errore": "A questo numero ho già mandato troppi SMS: riprova più tardi."}
     codice = f"{secrets.randbelow(1_000_000):06d}"
+    _SMS_NUM[lead["cellulare"]] = per_num + [ora]
     try:
         manda_sms(lead["cellulare"], f"{codice} e' il tuo codice TaxScan per la Guida al Risparmio. Scade tra 10 minuti.")
     except Exception as e:
