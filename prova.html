@@ -2636,6 +2636,14 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
       OT.domanda=j.domanda&&j.domanda.testo&&!OT.qfatta?j.domanda:null;if(OT.domanda&&oDomDoppia(OT.domanda.testo,it))OT.domanda=null;OT.qi=OT.domanda?0:vecchie.length;OT.qbase=testo?vecchie.length:0;OT.qpeso=null;
       if(testo&&it.length===vecchie.length){tap('ott_altre_nessuna');oRender();say('Ho cercato ancora, ma con quello che so non trovo altre attività diverse da quelle che fai già. Se mi racconti un lavoro che non c\'è nelle fatture, riprovo.');oSaveSoon();return}
       if(testo&&vecchie.length){OT.micro._detto=1;var nn=it.length-vecchie.length;say((nn===1?'Ne ho trovata <b>una</b> nuova':'Ne ho trovate <b>'+nn+'</b> nuove')+', partendo da quello che mi hai già detto: ti chiedo solo '+(nn===1?'questa':'queste')+', le risposte di prima restano.')}OT.det2=it[0]?it[0].id:'';tap('ott_analisi_ok');oSaveSoon();oRender();oP2Msg()})}
+  // v142: la risposta «sì» alla domanda iniziale conta: in sottofondo si chiede all'IA l'attivita' che ne nasce e si aggiunge in fondo all'elenco
+  function oAggiungiDaRisposta(r){var nomi=(OT.micro?OT.micro.items:[]).map(function(m){return m.nome});
+    aiCall('ottimizza',{principale:{nome:OTMAIN.nome,cod:OTMAIN.cod},coef_principale:typeof CCOEF==='number'?CCOEF:.78,
+      testo:r+'. Proponi SOLO le attivita\' che nascono da questa risposta e che non sono gia\' in elenco.',escludi:(OT.escluse||[]).concat(nomi),gia:nomi,risposte:[],gia_chiesto:true,
+      fatture:oUsate().map(function(v){return {righe:(v.righe||[]).slice(0,10),importo:v.importo,cliente:v.cliente||{},attivita:v.attivita||'',dettagli:oDetTot(v),anomalie:[]}})}).then(function(j){
+      if(!j||!j.ok||!OT.micro)return;var have={};OT.micro.items.forEach(function(m){have[m.nome.toLowerCase()]=1});
+      var nu=(j.micro||[]).filter(function(m){return m&&m.nome&&!have[m.nome.toLowerCase()]&&!oDomDoppia(m.nome+' '+(m.domanda||''),OT.micro.items)}).slice(0,2);
+      if(!nu.length)return;nu.forEach(function(m,i){m.id='mr'+Date.now().toString(36)+i;m.riga_fattura=oNoPh(m.riga_fattura);OT.micro.items.push(m)});tap('ott_risposta_aggiunta');oSaveSoon();oRender()}).catch(function(){})}
   function oCodDiverso(){var p=OT.micro&&OT.micro.principale;return !!(p&&p.codice_ateco&&OTMAIN.cod&&String(p.codice_ateco).slice(0,2)!==String(OTMAIN.cod).slice(0,2))}
   function oNSc(){return Object.keys(OT.scelte).filter(function(k){return OT.scelte[k]&&OT.micro&&OT.micro.items.some(function(m){return m.id===k})}).length}
   // v141: la domanda iniziale non si fa se parla della stessa cosa di una micro-attivita' (si chiederebbe due volte)
@@ -2661,7 +2669,7 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     var avanti=function(){OT.qi=i+1;OT.qpeso=null;oSaveSoon();oRender();if(OT.qi>=Q.length)oP2Msg()};
     [].slice.call(b.querySelectorAll('[data-q]')).forEach(function(x){x.onclick=function(){var t=x.getAttribute('data-q');tap('ott_risposta_domanda');oLog('me',oEsc(t));OT.qfatta=true;OT.qoff=1;
       // v141: se le micro-attivita' ci sono gia', si passa subito alle domande (prima si rifaceva tutta l'analisi: 30 secondi di attesa)
-      if(OT.micro&&OT.micro.items&&OT.micro.items.length){OT.domRisp=(OT.domanda?OT.domanda.testo+' ':'')+'Risposta: '+t;OT.domanda=null;OT.qi=0;OT.qpeso=null;oSaveSoon();oRender();oP2Msg();return}
+      if(OT.micro&&OT.micro.items&&OT.micro.items.length){OT.domRisp=(OT.domanda?OT.domanda.testo+' ':'')+'Risposta: '+t;OT.domanda=null;OT.qi=0;OT.qpeso=null;oSaveSoon();oRender();oP2Msg();if(!/^\s*no\b|\bmai\b/i.test(t))oAggiungiDaRisposta(OT.domRisp);return}
       say('Grazie: ne tengo conto e preparo le domande.');oAnalizza((OT.domanda?OT.domanda.testo+' ':'')+'Risposta: '+t)}});
     [].slice.call(b.querySelectorAll('[data-r]')).forEach(function(x){x.onclick=function(){var r=x.getAttribute('data-r'),m=q.m;tap('ott_micro_'+r);if(OT.done[2]){delete OT.done[2];delete OT.done[3]}
       if(r==='no'){OT.scelte[m.id]=false;oPesoMetti(m,'');return avanti()}OT.scelte[m.id]=true;m.potenziale=false;
