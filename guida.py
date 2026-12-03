@@ -410,7 +410,7 @@ input.cod{letter-spacing:.4em;font-size:24px!important;text-align:center;font-we
 </head><body><main>
 <a href="/" style="text-decoration:none"><div class="logo">Tax<span>Scan</span></div></a>
 <div class="eroe">
-<div class="cop"><img src="/guida/copertina.jpg" alt="Copertina della Guida al Risparmio Fiscale - Forfettario 2027: l'assistente di TaxScan mostra le tasse che scendono, con un salvadanaio e i personaggi della guida" width="900" height="1273"></div>
+<div class="cop"><img src="/guida/copertina.jpg" alt="Copertina della Guida al Risparmio Fiscale - Forfettario 2027: l'assistente di TaxScan toglie le carte delle tasse da una bilancia che pende verso il salvadanaio" width="900" height="1273"></div>
 <div>
 <div class="kick">Gratis · PDF · 72 pagine</div>
 <h1>Guida al Risparmio Fiscale<br>Forfettario 2027</h1>
