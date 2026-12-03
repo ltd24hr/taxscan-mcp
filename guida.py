@@ -43,6 +43,7 @@ _ok = False
 _lock = threading.Lock()
 _SMS_IP: dict = {}
 _SMS_NUM: dict = {}
+ULTIMO_ERRORE_SMS = ""
 
 
 def _e(x):
@@ -175,7 +176,11 @@ def _manda_codice_sms(lead: dict) -> dict:
         manda_sms(lead["cellulare"], f"{codice} e' il tuo codice TaxScan per la Guida al Risparmio. Scade tra 10 minuti.")
     except Exception as e:
         print(f"guida: SMS non mandato: {e}")
-        return {"ok": False, "errore": "Non riesco a mandare l'SMS in questo momento. Controlla il numero o riprova tra poco."}
+        global ULTIMO_ERRORE_SMS
+        ULTIMO_ERRORE_SMS = re.sub(r"\d{1,3}(\.\d{1,3}){3}", "x.x.x.x", str(e))[:160]   # mai la chiave: solo la risposta di Brevo
+        _SMS_NUM[lead["cellulare"]] = _SMS_NUM.get(lead["cellulare"], [])[:-1]          # un invio fallito non conta nel limite
+        return {"ok": False, "errore": "Non riesco a mandare l'SMS in questo momento. Controlla il numero o riprova tra poco.",
+                "tecnico": ULTIMO_ERRORE_SMS}
     invii.append(ora)
     _q("UPDATE guida_lead SET sms_hash=%s, sms_creato=%s, sms_tentativi=0, sms_invii=%s WHERE id=%s",
        (_h(codice, lead["id"]), ora, ",".join(f"{t:.0f}" for t in invii), lead["id"]), scrivi=True)
