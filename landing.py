@@ -29,7 +29,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-txt);-webkit-fo
 a{color:inherit}
 ::selection{background:var(--accent);color:#fff}
 .w{max-width:1200px;margin:0 auto;padding:0 20px}
-.promo6{background:var(--scan-soft);color:var(--ink);font-size:15px;border-bottom:1px solid var(--line)}.promo6 .w{display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;justify-content:center;padding-top:10px;padding-bottom:10px;text-align:center}.promo6 a{color:var(--accent-ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.promo6{margin-top:18px;background:var(--scan-soft);border-radius:16px;padding:16px 18px;display:grid;gap:10px;justify-items:start}.promo6 p{margin:0;color:var(--ink)}.promo6 .pill{background:#fff}
 .gmag{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:40px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:32px}
 .gmag-cop{display:block;border-radius:14px;overflow:hidden;box-shadow:0 18px 40px rgba(18,36,82,.18)}.gmag-cop img{display:block;width:100%;height:auto}
 .gmag .azioni{margin:20px 0 0;max-width:none;align-items:flex-start;flex-direction:row;justify-content:flex-start}
@@ -523,8 +523,6 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
 </header>
 
 <main>
-<div class="promo6"><div class="w"><span>🎁 <b>Promo:</b> TaxScan completo <b>gratis per 6 mesi</b>. Senza carta, senza rinnovo automatico.</span>
-  <a href="/colloquio/nuovo?src=promo6" onclick="try{localStorage.setItem('ts_promo6','1')}catch(e){}">Attivala in 2 minuti →</a></div></div>
 <section class="hero" aria-labelledby="t-hero">
   <div class="griglia" aria-hidden="true"></div>
   <div class="w">
@@ -915,13 +913,14 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
           <li>Bandi e agevolazioni per la tua attività</li>
         </ul>
         <p class="gratis">Restano sempre gratis: le domande, la Panoramica con le scadenze, quanto mettere da parte e il profilo.</p>
-        <p class="gratis"><b>Promo:</b> vuoi provarlo prima? <a href="/colloquio/nuovo?src=promo6" onclick="try{localStorage.setItem('ts_promo6','1')}catch(e){}">Attiva 6 mesi gratis</a>, senza carta.</p>
+        <div class="promo6"><span class="pill">Promo</span><p><b>Vuoi provarlo prima? I primi 6 mesi sono gratis.</b> Tutto incluso, senza carta e senza rinnovo automatico: alla fine decidi tu.</p>
+          <a class="btn btn-acc" href="/colloquio/nuovo?src=promo6" onclick="try{localStorage.setItem('ts_promo6','1')}catch(e){}">Prova 6 mesi gratis</a></div>
       </div>
       <div>
         <div class="gar"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 3l12 4.5v9c0 7.6-5.1 13.6-12 16.5C11.1 30.1 6 24.1 6 16.5v-9L18 3z" fill="#e6faf7" stroke="#05c4b8" stroke-width="2.2" stroke-linejoin="round"/><path d="M12.5 18l3.8 3.8 7.2-7.6" fill="none" stroke="#087a63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <p><b>Garanzia soddisfatto o rimborsato.</b> Se non ottieni un risparmio fiscale almeno doppio rispetto al costo del software, ti rimborsiamo tutto e non paghi.</p></div>
         <div class="azioni">
-          <a class="btn btn-acc" href="/colloquio/nuovo">Scopri il tuo risparmio, gratis</a>
+          <a class="btn btn-light" href="/colloquio/nuovo">Scopri il tuo risparmio, gratis</a>
           <a class="btn btn-light" href="/acquista?utm_source=home_prezzo">Cosa include</a>
         </div>
       </div>
