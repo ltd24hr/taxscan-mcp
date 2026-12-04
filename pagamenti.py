@@ -183,7 +183,7 @@ def email_acquisto(c: str, email: str, pulito: dict) -> bool:
         return False
 
 
-def consegna_report(c: str, email: str) -> bool:
+def consegna_report(c: str, email: str, mesi: int = 12, omaggio: bool = False) -> bool:
     """Dopo il pagamento: il report PDF parte via email (se l'analisi c'e' gia'), altrimenti un benvenuto che dice cosa fare."""
     import prova
     import report_pdf
@@ -206,7 +206,8 @@ def consegna_report(c: str, email: str) -> bool:
     try:
         requests.post(auth.RESEND_URL, headers={"Authorization": f"Bearer {auth.RESEND_API_KEY}"}, timeout=20,
                       json={"from": auth.MITTENTE, "to": email, "subject": "TaxScan è attivo: iniziamo",
-                            "html": emailtpl.cornice("TaxScan è attivo", "<p>Ciao,</p><p>grazie: TaxScan è attivo per 12 mesi.</p>"
+                            "html": emailtpl.cornice("TaxScan è attivo", ("<p>Ciao,</p><p>ti abbiamo attivato TaxScan <b>gratis per " + str(mesi) + " mesi</b>: puoi usare tutto, senza carta e senza rinnovo automatico.</p>" if omaggio else "<p>Ciao,</p><p>grazie: TaxScan è attivo per " + str(mesi) + " mesi.</p>")
+                                                     + 
                                                      "<p>Il primo passo è l'<b>Ottimizzazione fiscale</b>: carica due o tre fatture e trovo dove "
                                                      "puoi pagare meno. Appena finisce, ti mando il report completo.</p>"
                                                      f"<p><a href='{emailtpl._e(link)}' style='color:#4355cc;font-weight:700'>Inizia l'Ottimizzazione fiscale</a></p>")}).raise_for_status()
@@ -216,8 +217,8 @@ def consegna_report(c: str, email: str) -> bool:
         return False
 
 
-def segna_pagato(c: str = "", email: str = "", fonte: str = "", importo: float = PREZZO, rif: str = "") -> dict:
-    """La persona ha pagato: 12 mesi da oggi. Si ricorda per la situazione e per l'email (cosi' vale su ogni dispositivo)."""
+def segna_pagato(c: str = "", email: str = "", fonte: str = "", importo: float = PREZZO, rif: str = "", mesi: int = 12) -> dict:
+    """La persona ha pagato (o ha un omaggio): «mesi» da oggi, 12 di base. Si ricorda per la situazione e per l'email (cosi' vale su ogni dispositivo)."""
     email = (email or "").strip().lower()
     if email and not _EMAIL.match(email):
         email = ""
@@ -225,7 +226,8 @@ def segna_pagato(c: str = "", email: str = "", fonte: str = "", importo: float =
     if not c and not email:
         return {"ok": False, "errore": "Mi serve l'email o la situazione di chi ha pagato."}
     oggi = datetime.date.today()
-    fino = oggi.replace(year=oggi.year + 1) if not (oggi.month == 2 and oggi.day == 29) else oggi.replace(year=oggi.year + 1, day=28)
+    mesi = max(1, min(int(mesi or 12), 24))
+    fino = _piu_mesi(oggi, mesi)
     rec = {"dal": oggi.isoformat(), "fino_al": fino.isoformat(), "fonte": fonte, "importo": importo, "rif": rif[:80], "email": email, "c": c}
     if rif and _get("pagamento/" + rif):
         return {"ok": True, "gia": True, "c": c}
@@ -240,11 +242,12 @@ def segna_pagato(c: str = "", email: str = "", fonte: str = "", importo: float =
     except Exception:
         pass
     try:
-        _premia_invito(c)
+        if fonte != "omaggio":   # una prova gratuita non fa scattare il premio a chi ha invitato
+            _premia_invito(c)
     except Exception as e:
         print(f"pagamenti: premio invito non assegnato: {e}")
     dest = email or (_email_di(c) if c else "")
-    inviato = consegna_report(c, dest) if dest else False
+    inviato = consegna_report(c, dest, mesi, fonte == "omaggio") if dest else False
     return {"ok": True, "c": c, "email": dest, "report_inviato": inviato, "fino_al": fino.isoformat()}
 
 
@@ -442,12 +445,19 @@ def registra(mcp) -> None:
 
     @mcp.custom_route("/admin/pagato", methods=["GET"])
     async def admin_pagato(request):
-        """Attivazione a mano (per esempio un bonifico): /admin/pagato?chiave=...&email=...  oppure &c=..."""
+        """Attivazione a mano (per esempio un bonifico): /admin/pagato?chiave=...&email=...  oppure &c=...
+        Prova gratuita: aggiungi &mesi=6&omaggio=1 (da 1 a 24 mesi)."""
         import avvisi
         q = request.query_params
         if not avvisi._ammin_ok(q.get("chiave", "")):
             return HTMLResponse("<p>Chiave non valida.</p>", status_code=403)
-        esito = await asyncio.to_thread(segna_pagato, q.get("c", ""), q.get("email", ""), "manuale", PREZZO, "")
+        try:
+            mesi = int(q.get("mesi") or 12)
+        except ValueError:
+            mesi = 12
+        omaggio = q.get("omaggio") in ("1", "si", "sì", "true")   # attivazione gratuita (prova): importo 0
+        esito = await asyncio.to_thread(segna_pagato, q.get("c", ""), q.get("email", ""), "omaggio" if omaggio else "manuale",
+                                        0.0 if omaggio else PREZZO, "", mesi)
         import html as _h
         return HTMLResponse("<!doctype html><meta charset=utf-8><body style='font:16px system-ui;padding:24px'>"
                             + ("<p>✓ Attivato fino al " + _h.escape(esito.get("fino_al", "")) + " per " + _h.escape(esito.get("email") or esito.get("c") or "")
