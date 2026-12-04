@@ -28,7 +28,7 @@ _SYS = (
     "\"scadenza\": data entro cui agire in formato AAAA-MM-GG se scritta, altrimenti null;\n"
     "\"giorni\": numero di giorni per rispondere o pagare dalla notifica/ricezione, se indicato, altrimenti null;\n"
     "\"urgenza\": \"alta\" (soldi o termini stretti, rischio sanzioni o pignoramenti), \"media\" o \"bassa\" (solo informativa);\n"
-    "\"cosa_fare\": lista di 2-5 passi concreti e semplici, in ordine;\n"
+    "\"cosa_fare\": lista di 2-5 passi concreti e semplici, in ordine, ognuno di al massimo 2 frasi brevi;\n"
     "\"se_non_fai_nulla\": 1-2 frasi su cosa succede se la persona la ignora;\n"
     "\"riduzioni\": 1 frase se pagando o rispondendo in tempo si paga meno (es. sanzioni ridotte), altrimenti null;\n"
     "\"serve_professionista\": true se conviene farla vedere a un commercialista (accertamento, importi alti, "
@@ -87,7 +87,7 @@ def leggi(contenuto: bytes, nome: str = "", dichiarato: str = "") -> dict:
 
 
 def pulisci(r: dict) -> dict:
-    passi = [_testo(x, 220) for x in (r.get("cosa_fare") or []) if _testo(x)][:5]
+    passi = [_testo(x, 400) for x in (r.get("cosa_fare") or []) if _testo(x)][:5]
     scad = str(r.get("scadenza") or "")
     urg = str(r.get("urgenza") or "media").lower()
     giorni = r.get("giorni")
