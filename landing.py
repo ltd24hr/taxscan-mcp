@@ -1047,17 +1047,14 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
 </script>
 <script>try{var _iv=location.search.match(/[?&]invito=([A-Za-z0-9]{6,16})/);if(_iv)localStorage.setItem('ts_invito',_iv[1])}catch(e){}</script>
 <script>
-/* barra in alto: vicino a una scadenza parla di quella (e del risparmio), dopo una scadenza propone il ravvedimento */
+/* barra in alto: vicino a una scadenza parla di quella (e del risparmio); altrimenti resta l'offerta di lancio */
 (function(){var a=document.querySelector('a.lancio');if(!a)return;var o=new Date(),t=new Date(o.getFullYear(),o.getMonth(),o.getDate()),y=t.getFullYear();
   var S=[[new Date(y,5,30),'il saldo e il 1° acconto'],[new Date(y,10,30),'il 2° acconto'],[new Date(y+1,5,30),'il saldo e il 1° acconto']];
   var M=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
   function g(d){return d.getDate()+' '+M[d.getMonth()]}
-  var dopo=[new Date(y-1,10,30),S[0][0],S[1][0]].filter(function(d){var n=(t-d)/864e5;return n>0&&n<=30})[0];
   var prima=S.filter(function(x){var n=(x[0]-t)/864e5;return n>=0&&n<=45})[0];
   if(prima){var n=Math.round((prima[0]-t)/864e5);a.href='#simula';
     a.innerHTML='<span class="w"><b>'+(n===0?'Oggi':'Il '+g(prima[0]))+' si paga '+prima[1]+'</b><span class="pz">'+(n>1?'mancano '+n+' giorni':'')+'</span><span class="gr">· controlla quanto devi e se puoi pagare meno</span><u>Calcola ora <span aria-hidden="true">→</span></u></span>'}
-  else if(dopo){a.href='/ravvedimento';
-    a.innerHTML='<span class="w"><b>Hai saltato la scadenza del '+g(dopo)+'?</b><span class="pz">Si rimedia con il ravvedimento</span><span class="gr">· prima lo fai, meno paghi</span><u>Calcola il ravvedimento <span aria-hidden="true">→</span></u></span>'}
 })();
 </script>
 </body>

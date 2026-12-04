@@ -80,6 +80,7 @@ def _tabella():
                 cur.execute("CREATE INDEX IF NOT EXISTS guida_lead_email ON guida_lead (email)")
                 cur.execute("ALTER TABLE guida_lead ADD COLUMN IF NOT EXISTS seguito INTEGER NOT NULL DEFAULT 0")
                 cur.execute("ALTER TABLE guida_lead ADD COLUMN IF NOT EXISTS seguito_il TIMESTAMPTZ")
+                cur.execute("ALTER TABLE guida_lead ADD COLUMN IF NOT EXISTS fine_avviso TIMESTAMPTZ")
             conn.commit()
         _ok = True
 
@@ -346,7 +347,7 @@ def _dopo_verifica(lead: dict) -> None:
             "<p>A febbraio ti mandiamo la versione aggiornata con i valori INPS 2027.</p>",
             ("Scarica la guida", link),
             f"<p style='font-size:13px;color:#3d4a73'>Vuoi vedere i tuoi numeri? <a href='{emailtpl.PUBLIC_URL}/colloquio/nuovo?src=guida'>"
-            "Apri la tua dashboard gratuita</a>: in due minuti calcoli quanto mettere da parte e quanto puoi risparmiare.</p>"))
+            "Apri la tua dashboard gratuita</a>: in due minuti calcoli quanto mettere da parte e quanto puoi risparmiare.</p>", img=""))
     except Exception as e:
         print(f"guida: email con la guida non mandata: {e}")
 
@@ -558,7 +559,7 @@ def _calendly() -> str:
 # ------------------------------------------------------------------ email dopo la guida (3 email, con le illustrazioni)
 # Partono dal passaggio giornaliero dei promemoria: 2, 5 e 10 giorni dopo la conferma dell'email. Una sola email a
 # persona per passaggio, mai a chi si e' disiscritto (email_opt_out), e l'ultima (l'offerta) non a chi ha gia' attivato.
-IMG_MAIL = {"attivita.jpg", "scadenze.jpg", "risparmio.jpg", "copertina.jpg"}
+IMG_MAIL = {"attivita.jpg", "scadenze.jpg", "risparmio.jpg", "copertina.jpg", "pensione.jpg", "bandi.jpg"}
 
 
 def _img(nome: str, alt: str) -> str:
@@ -649,11 +650,75 @@ def seguito(prova: bool = False, gia: set | None = None) -> dict:
             primo = _e((nome or "").split(" ")[0] or "ciao")
             testo, utm = passo["pulsante"]
             auth.manda_email(email, passo["oggetto"],
-                             promemoria._cornice(email, passo["titolo"], passo["corpo"](primo), (testo, _link(utm))))
+                             promemoria._cornice(email, passo["titolo"], passo["corpo"](primo), (testo, _link(utm)), img=""))
             _q("UPDATE guida_lead SET seguito=%s, seguito_il=now() WHERE email=%s", (n + 1, email), scrivi=True)
             db.registra_evento("guida_seguito", None, {"passo": n + 1})
             esito["mandati"] += 1
             esito["email"].add(email)
         except Exception as e:
             esito["falliti"].append({"email": email, "errore": str(e)[:120]})
+    return esito
+
+
+# ------------------------------------------------------------------ fine della promo «6 mesi gratis»
+# Un mese prima della fine: email alla persona (cosa succede, come continuare) e, in un'unica email, a ADMIN_EMAIL la
+# lista di chi chiamare (nome, cellulare, email, lavoro, data di fine). Chi nel frattempo ha pagato non riceve niente.
+def fine_promo(prova: bool = False, gia: set | None = None) -> dict:
+    import auth
+    import pagamenti
+    import promemoria
+    gia = gia or set()
+    esito = {"mandati": 0, "previsti": [], "falliti": [], "email": set()}
+    righe = _righe("""SELECT id, email, nome, cellulare, lavoro, origine FROM guida_lead
+                      WHERE origine LIKE 'promo6:%%' AND email_ok IS NOT NULL AND fine_avviso IS NULL LIMIT 500""")
+    oggi = datetime.date.today()
+    da_chiamare = []
+    for lid, email, nome, cell, lavoro, origine in righe:
+        c = str(origine).split(":", 1)[1]
+        rec = pagamenti._get("pagato/" + c) or {}
+        if rec.get("fonte") != "promo6":          # ha pagato o e' cambiato qualcosa: niente avviso
+            if not prova:
+                _q("UPDATE guida_lead SET fine_avviso=now() WHERE id=%s", (lid,), scrivi=True)
+            continue
+        try:
+            fino = datetime.date.fromisoformat(str(rec.get("fino_al") or ""))
+        except ValueError:
+            continue
+        if (fino - oggi).days > 30:
+            continue
+        data = fino.strftime("%d/%m/%Y")
+        da_chiamare.append((nome, cell, email, LAVORI.get(lavoro, lavoro), data))
+        if prova:
+            esito["previsti"].append({"email": email, "tipo": "promo6_fine", "chiave": data})
+            continue
+        try:
+            if email not in gia and not _q("SELECT 1 FROM email_opt_out WHERE email=%s", (email,), uno=True):
+                primo = _e((nome or "").split(" ")[0] or "ciao")
+                corpo = (_img("risparmio.jpg", "L'assistente di TaxScan con la bilancia e il salvadanaio") +
+                         f"<p>Ciao {primo},</p><p>la tua prova gratuita di TaxScan finisce il <b>{data}</b>. Dopo quella data "
+                         "restano gratis le domande, la Panoramica con le scadenze e quanto mettere da parte; Da fare, "
+                         "Ottimizzazione fiscale e Bandi si fermano.</p><p>Non ti addebitiamo nulla: non c'è nessun rinnovo "
+                         "automatico. Se vuoi continuare, bastano <b>47 € per 12 mesi</b>, con la garanzia soddisfatto o "
+                         "rimborsato.</p><p>Nei prossimi giorni ti chiamiamo per sapere come ti sei trovato: ci serve "
+                         "per migliorare TaxScan.</p>")
+                auth.manda_email(email, f"La tua prova di TaxScan finisce il {data}",
+                                 promemoria._cornice(email, "Come ti sei trovato con TaxScan?", corpo,
+                                                     ("Continua con TaxScan", pagamenti.link_checkout(c, email, "email_fine_promo")), img=""))
+                esito["mandati"] += 1
+                esito["email"].add(email)
+            _q("UPDATE guida_lead SET fine_avviso=now() WHERE id=%s", (lid,), scrivi=True)
+        except Exception as e:
+            esito["falliti"].append({"email": email, "errore": str(e)[:120]})
+    admin = os.environ.get("ADMIN_EMAIL", "")
+    if da_chiamare and admin and not prova:
+        try:
+            righe_html = "".join(f"<tr><td>{_e(n)}</td><td>{_e(t)}</td><td>{_e(m)}</td><td>{_e(l)}</td><td>{_e(d)}</td></tr>"
+                                 for n, t, m, l, d in da_chiamare)
+            auth.manda_email(admin, f"TaxScan: {len(da_chiamare)} prove gratuite finiscono entro un mese - da chiamare",
+                             "<p>Queste persone finiscono i 6 mesi gratis entro un mese. Hanno dato il consenso a essere "
+                             "ricontattate.</p><table border='1' cellpadding='6' style='border-collapse:collapse;font-size:14px'>"
+                             "<tr><th>Nome</th><th>Cellulare</th><th>Email</th><th>Lavoro</th><th>Fine prova</th></tr>"
+                             + righe_html + "</table>")
+        except Exception as e:
+            print(f"fine_promo admin: {e}")
     return esito

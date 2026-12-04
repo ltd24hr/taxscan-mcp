@@ -1530,6 +1530,8 @@ _SYS_OTTIMIZZA = (
     "o due sulla registrazione in contabilita'); se due fasi sono simili, uniscile in una voce sola. "
     "Per ogni micro-attivita': nome (verbo all'infinito, max 90 caratteri, come lo direbbe la persona), descrizione (una frase), collegamento "
     "(perche' e' connessa al lavoro fatto per quel cliente, una frase), fattura (id della fattura da cui nasce, per esempio f0, oppure vuoto), "
+    "in_fattura (true SOLO se quella prestazione compare gia' nelle righe o nei dettagli di quella fattura; false se la persona "
+    "la fa in generale o se l'hai dedotta tu: allora non va nelle fatture gia' emesse, ma su una riga separata delle prossime), "
     "REGOLA FISSA sulle fatture: in una fattura metti solo prestazioni che QUEL cliente ha davvero ricevuto, come risulta dalle righe o dai "
     "dettagli della persona; non aggiungere lavori che la persona fa solo in generale. La vendita di prodotti gia' pronti a terzi (template, "
     "corsi preregistrati, e-commerce, codici 47.xx) NON va mai dentro la fattura di un cliente di servizi: proponila con fattura vuota e "
@@ -1551,7 +1553,7 @@ _SYS_OTTIMIZZA = (
     "Italiano semplice, dai del tu. Formato: "
     '{"principale":{"descrizione":"...","codice_ateco":"NN.NN.NN"},"sintesi":"2 frasi su cosa hai capito e dove si puo\' risparmiare",'
     '"micro":[{"nome":"...","descrizione":"...","collegamento":"...","fattura":"f0","categoria":"...","codice_ateco":"NN.NN.NN",'
-    '"riga_fattura":"...","attenzione":"","dichiarata":false}],"osservazioni":["..."],"per_fattura":[{"id":"f0","nota":"..."}],"domanda":{"testo":"","opzioni":[]}}')
+    '"riga_fattura":"...","attenzione":"","dichiarata":false,"in_fattura":false}],"osservazioni":["..."],"per_fattura":[{"id":"f0","nota":"..."}],"domanda":{"testo":"","opzioni":[]}}')
 _SYS_FASI = (
     "Sei l'agente IA di TaxScan, e ragioni come un commercialista che conosce bene il lavoro dei suoi clienti. " + _SIC +
     "Ti do le fatture di una persona con partita IVA in regime forfettario: per ognuna il lavoro fatturato e il tipo di cliente. "
@@ -1828,6 +1830,8 @@ def _ai_task(uid: str, c: str, task: str, dati: dict) -> dict:
                             "categoria": _pulisci(a.get("categoria"), 80), "codice_ateco": cod, "coefficiente": co["coefficiente"],
                             "gruppo": co.get("gruppo", ""), "riga_fattura": _pulisci(a.get("riga_fattura"), 180),
                             "attenzione": _pulisci(a.get("attenzione"), 300), "dichiarata": bool(a.get("dichiarata")),
+                            # prudente: senza un «true» esplicito l'attivita' non entra nelle fatture gia' emesse
+                            "in_fattura": a.get("in_fattura") is True and bool(fid),
                             "domanda": _pulisci(a.get("domanda"), 160) if str(a.get("domanda") or "").strip().endswith("?") else ""})
             out = _senza_doppioni(out, [_pulisci(x, 90) for x in (dati.get("gia") or [])[:20]])
             for x in out:
@@ -2774,6 +2778,20 @@ def registra(mcp, avvisi):
         except Exception as e:
             print(f"prova: documento {e}")
             return JSONResponse({"ok": False, "errore": "Non sono riuscito a leggerlo: riprova tra poco."}, status_code=500)
+        return JSONResponse(esito)
+
+    @mcp.custom_route("/api/prova/lettera", methods=["POST"])
+    async def prova_lettera(request):
+        # «Spiegami questa lettera»: lettere di Agenzia Entrate, INPS, Comune... spiegate in parole semplici (non salvate)
+        try:
+            import lettere
+            if int(request.headers.get("content-length") or 0) > 12_000_000:
+                return JSONResponse({"ok": False, "errore": "File troppo grande: massimo 8 MB."}, status_code=413)
+            c = await request.json()
+            esito = await asyncio.to_thread(lettere.spiega, c.get("c", ""), c.get("files") or [])
+        except Exception as e:
+            print(f"prova: lettera {e}")
+            return JSONResponse({"ok": False, "errore": "Non sono riuscito a leggerla: riprova tra poco."}, status_code=500)
         return JSONResponse(esito)
 
     @mcp.custom_route("/api/prova/azione", methods=["POST"])

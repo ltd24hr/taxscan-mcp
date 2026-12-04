@@ -83,7 +83,8 @@ def _data_it(iso: str) -> str:
         return str(iso or "")
 
 
-def _cornice(email: str, titolo: str, corpo: str, pulsante: tuple[str, str] | None = None, profilo: str = "") -> str:
+def _cornice(email: str, titolo: str, corpo: str, pulsante: tuple[str, str] | None = None, profilo: str = "",
+             img: str | None = None) -> str:
     """profilo: link al Profilo dell'app. Chi usa l'app per ora non si disiscrive: se non vuole piu' email chiude l'account dal Profilo."""
     fuori = (f"Non vuoi più ricevere queste email? Puoi chiudere il tuo account dal <a href='{_e(profilo)}' style='color:#6b7599'>Profilo</a>." if profilo else
              f"Non vuoi più ricevere queste email? <a href='{_e(_link_disiscrizione(email))}' style='color:#6b7599'>Disiscriviti</a>.")
@@ -96,7 +97,7 @@ def _cornice(email: str, titolo: str, corpo: str, pulsante: tuple[str, str] | No
         f"<a href='{_e(D.CONTATTI['sito'])}' style='color:#6b7599'>LTD24</a>. "
         f"{fuori} <a href='{_e(PUBLIC_URL)}/privacy' style='color:#6b7599'>Privacy</a>.</p>"
     )
-    return emailtpl.cornice(titolo, corpo, pulsante, piede)
+    return emailtpl.cornice(titolo, corpo, pulsante, piede, img)
 
 
 # ---------------------------------------------------------------- simulatore della home
@@ -595,6 +596,16 @@ def esegui(prova: bool = False) -> dict:
         gia |= gs["email"]
     except Exception as e:
         print(f"promemoria guida: {e}")
+    # fine della promo «6 mesi gratis»: avviso alla persona un mese prima e lista da chiamare a ADMIN_EMAIL
+    try:
+        import guida
+        fp = guida.fine_promo(prova, gia)
+        esito["promo6_fine"] = fp["mandati"]
+        esito["previsti"] += fp["previsti"]
+        esito["falliti"] += fp["falliti"]
+        gia |= fp["email"]
+    except Exception as e:
+        print(f"promemoria fine promo: {e}")
     # promemoria per le azioni della strategia di risparmio non fatte (e richiesta di recensione dopo un beneficio)
     try:
         import azioni

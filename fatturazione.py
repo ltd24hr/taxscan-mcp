@@ -171,7 +171,11 @@ def _righe(lst) -> list:
         p = round(_n(r.get("prezzo")), 2)
         if not desc and not p:
             continue
-        out.append({"descrizione": desc, "quantita": q, "prezzo": p})
+        riga = {"descrizione": desc, "quantita": q, "prezzo": p}
+        at = str(r.get("ateco") or "").strip()
+        if re.fullmatch(r"\d{2}\.\d{2}(\.\d{1,2})?", at):   # attivita' della riga (con piu' codici ATECO): non va nell'XML
+            riga["ateco"] = at
+        out.append(riga)
     return out
 
 

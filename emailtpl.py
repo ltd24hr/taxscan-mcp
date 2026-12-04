@@ -26,7 +26,31 @@ def _e(x) -> str:
     return _html.escape(str(x if x is not None else ""))
 
 
-def cornice(titolo: str, corpo: str, pulsante: tuple | None = None, piede: str = "") -> str:
+# Illustrazioni dei personaggi in cima alle email (servite da /guida/img/). Se la chiamata non ne indica una, si
+# sceglie dal titolo; le email con un codice di accesso o per il commercialista restano senza.
+_IMG_REGOLE = [
+    (("codice", "accedi", "accesso", "verifica", "riepilogo di un cliente", "conferma"), ""),
+    (("pension",), "pensione.jpg"),
+    (("bandi", "agevolazion", "incentiv"), "bandi.jpg"),
+    (("scadenz", "f24", "acconto", "saldo", "pagare", "versament", "bollo", "ravvediment"), "scadenze.jpg"),
+    (("attivit", "coefficient", "ateco", "fattur"), "attivita.jpg"),
+]
+
+
+def _img_auto(titolo: str) -> str:
+    t = (titolo or "").lower()
+    for parole, img in _IMG_REGOLE:
+        if any(p in t for p in parole):
+            return img
+    return "risparmio.jpg"
+
+
+def cornice(titolo: str, corpo: str, pulsante: tuple | None = None, piede: str = "", img: str | None = None) -> str:
+    """img: file in static/guida/mail ("" = nessuna immagine, None = scelta automatica dal titolo)."""
+    img = _img_auto(titolo) if img is None else img
+    if img:
+        corpo = (f"<img src='{PUBLIC_URL}/guida/img/{_e(img)}' width='512' alt='' style='width:100%;max-width:512px;"
+                 "height:auto;display:block;border:0;border-radius:6px;margin:0 0 18px'>" + corpo)
     bottone = ""
     if pulsante:
         bottone = (f"<p style='margin:24px 0'><a href='{_e(pulsante[1])}' style='background:#4355cc;color:#ffffff;"
