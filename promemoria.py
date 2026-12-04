@@ -585,6 +585,16 @@ def esegui(prova: bool = False) -> dict:
     esito["previsti"] += fb["previsti"]
     esito["falliti"] += fb["falliti"]
     gia |= fb["email"]
+    # email dopo la guida gratuita (2, 5 e 10 giorni dopo la conferma dell'email)
+    try:
+        import guida
+        gs = guida.seguito(prova, gia)
+        esito["guida_seguito"] = gs["mandati"]
+        esito["previsti"] += gs["previsti"]
+        esito["falliti"] += gs["falliti"]
+        gia |= gs["email"]
+    except Exception as e:
+        print(f"promemoria guida: {e}")
     # promemoria per le azioni della strategia di risparmio non fatte (e richiesta di recensione dopo un beneficio)
     try:
         import azioni

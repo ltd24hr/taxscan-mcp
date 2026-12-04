@@ -12,6 +12,7 @@ Dentro la dashboard la guida e' anche tra le cose «Da fare» (/api/prova/guida)
 Su Render servono: BREVO_API_KEY (con crediti SMS), BREVO_LISTA_GUIDA (id numerico della lista), facoltativo
 SMS_MITTENTE (max 11 lettere, predefinito TaxScan). Senza BREVO_API_KEY l'SMS non parte e la pagina lo dice.
 """
+import datetime
 import hashlib
 import html
 import io
@@ -34,6 +35,15 @@ NOME_FILE = "Guida_al_Risparmio_Fiscale_Forfettario_2027_TaxScan.pdf"
 TITOLO = "Guida al Risparmio Fiscale - Forfettario 2027"
 CONSENSO_TESTO = ("Per avere la guida gratis accetto di ricevere da TaxScan email e SMS su tasse, scadenze e "
                   "servizi per la partita IVA. Posso cancellarmi quando voglio.")
+CONSENSO_PROMO = ("Per avere TaxScan gratis per 6 mesi accetto di ricevere da TaxScan email e SMS su tasse, scadenze e "
+                  "servizi per la partita IVA, e di essere ricontattato alla fine della prova. Posso cancellarmi quando voglio.")
+PROMO_MESI = 6
+
+
+def promo_attiva() -> bool:
+    """La promo «6 mesi gratis» e' accesa se PROMO6_FINO (AAAA-MM-GG) non e' passata; senza variabile e' accesa."""
+    fino = (os.environ.get("PROMO6_FINO") or "").strip()
+    return not fino or datetime.date.today().isoformat() <= fino
 LAVORI = {"professionista": "Libero professionista", "cassa": "Professionista con cassa (albo)",
           "artigiano": "Artigiano", "commerciante": "Commerciante o vendita online",
           "apertura": "Sto per aprire la partita IVA", "altro": "Altro"}
@@ -68,6 +78,8 @@ def _tabella():
                     brevo BOOLEAN NOT NULL DEFAULT false, origine TEXT NOT NULL DEFAULT '',
                     creato TIMESTAMPTZ NOT NULL DEFAULT now())""")
                 cur.execute("CREATE INDEX IF NOT EXISTS guida_lead_email ON guida_lead (email)")
+                cur.execute("ALTER TABLE guida_lead ADD COLUMN IF NOT EXISTS seguito INTEGER NOT NULL DEFAULT 0")
+                cur.execute("ALTER TABLE guida_lead ADD COLUMN IF NOT EXISTS seguito_il TIMESTAMPTZ")
             conn.commit()
         _ok = True
 
@@ -125,7 +137,8 @@ def _brevo_contatto(lead: dict) -> bool:
     nome = lead["nome"].split(" ", 1)
     corpo = {"email": lead["email"], "updateEnabled": True,
              "attributes": {"NOME": nome[0], "COGNOME": nome[1] if len(nome) > 1 else "", "SMS": lead["cellulare"],
-                            "LAVORO": LAVORI.get(lead["lavoro"], lead["lavoro"]), "FONTE": "Guida forfettario 2027"}}
+                            "LAVORO": LAVORI.get(lead["lavoro"], lead["lavoro"]),
+                            "FONTE": "Promo 6 mesi gratis" if str(lead.get("origine") or "").startswith("promo6:") else "Guida forfettario 2027"}}
     if lista.isdigit():
         corpo["listIds"] = [int(lista)]
     try:
@@ -149,12 +162,12 @@ def _brevo_contatto(lead: dict) -> bool:
 def _lead(lid: str) -> dict | None:
     if not re.match(r"^[A-Za-z0-9_-]{16,40}$", str(lid or "")):
         return None
-    r = _q("SELECT id,email,nome,cellulare,lavoro,sms_hash,sms_creato,sms_tentativi,sms_invii,sms_ok,email_ok,token "
+    r = _q("SELECT id,email,nome,cellulare,lavoro,sms_hash,sms_creato,sms_tentativi,sms_invii,sms_ok,email_ok,token,origine "
            "FROM guida_lead WHERE id=%s", (lid,), uno=True)
     if not r:
         return None
     k = ["id", "email", "nome", "cellulare", "lavoro", "sms_hash", "sms_creato", "sms_tentativi", "sms_invii", "sms_ok",
-         "email_ok", "token"]
+         "email_ok", "token", "origine"]
     return dict(zip(k, r))
 
 
@@ -173,7 +186,8 @@ def _manda_codice_sms(lead: dict) -> dict:
     codice = f"{secrets.randbelow(1_000_000):06d}"
     _SMS_NUM[lead["cellulare"]] = per_num + [ora]
     try:
-        manda_sms(lead["cellulare"], f"{codice} e' il tuo codice TaxScan per la Guida al Risparmio Fiscale. Scade tra 10 minuti.")
+        per = "attivare TaxScan gratis per 6 mesi" if str(lead.get("origine") or "").startswith("promo6:") else "la Guida al Risparmio Fiscale"
+        manda_sms(lead["cellulare"], f"{codice} e' il tuo codice TaxScan per {per}. Scade tra 10 minuti.")
     except Exception as e:
         print(f"guida: SMS non mandato: {e}")
         global ULTIMO_ERRORE_SMS
@@ -199,8 +213,19 @@ def inizia(dati: dict, ip: str = "") -> dict:
         return {"ok": False, "campo": "cellulare", "errore": "Scrivi un numero di cellulare valido (per esempio 333 123 4567)."}
     if lavoro not in LAVORI:
         return {"ok": False, "campo": "lavoro", "errore": "Scegli che lavoro fai."}
+    promo = dati.get("scopo") == "promo6"
+    origine = str(dati.get("origine") or "")[:120]
+    if promo:
+        c = str(dati.get("c") or "")
+        if not promo_attiva():
+            return {"ok": False, "errore": "La promozione dei 6 mesi gratis è finita."}
+        if not re.match(r"^[A-Za-z0-9_-]{6,40}$", c) or not db.carica_dashboard(c):
+            return {"ok": False, "errore": "Apri prima la tua situazione su TaxScan, poi attiva la promo da lì."}
+        origine = "promo6:" + c
+        if _promo_gia_usata(email, cell):
+            return {"ok": False, "errore": "Questo cellulare o questa email hanno già usato i 6 mesi gratis."}
     if dati.get("privacy") is not True or dati.get("consenso") is not True:
-        return {"ok": False, "campo": "consenso", "errore": "Per avere la guida servono entrambe le caselle."}
+        return {"ok": False, "campo": "consenso", "errore": "Servono entrambe le caselle."}
     ora = time.time()
     lista = [t for t in _SMS_IP.get(ip, []) if ora - t < 3600]
     if ip and len(lista) >= 6:
@@ -208,7 +233,7 @@ def inizia(dati: dict, ip: str = "") -> dict:
     _SMS_IP[ip] = lista + [ora]
     lid = secrets.token_urlsafe(18)
     _q("INSERT INTO guida_lead (id,email,nome,cellulare,lavoro,consenso,ip,origine) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
-       (lid, email, nome, cell, lavoro, CONSENSO_TESTO, ip[:60], str(dati.get("origine") or "")[:120]), scrivi=True)
+       (lid, email, nome, cell, lavoro, CONSENSO_PROMO if promo else CONSENSO_TESTO, ip[:60], origine), scrivi=True)
     esito = _manda_codice_sms(_lead(lid))
     if not esito["ok"]:
         return esito
@@ -217,6 +242,29 @@ def inizia(dati: dict, ip: str = "") -> dict:
     except Exception:
         pass
     return {"ok": True, "lid": lid, "cellulare": cell[:3] + " " + "•" * (len(cell) - 7) + " " + cell[-4:]}
+
+
+def _promo_gia_usata(email: str, cell: str, escludi: str = "") -> bool:
+    """Una sola promo per cellulare e per email: conta chi l'ha gia' attivata (email confermata)."""
+    r = _q("SELECT 1 FROM guida_lead WHERE origine LIKE 'promo6:%%' AND email_ok IS NOT NULL AND id<>%s "
+           "AND (email=%s OR cellulare=%s) LIMIT 1", (escludi or "-", email, cell), uno=True)
+    return bool(r)
+
+
+def _attiva_promo(lead: dict) -> dict:
+    """Cellulare ed email confermati: TaxScan completo per 6 mesi, senza pagamento. Il contatto va su Brevo (FONTE promo)."""
+    import pagamenti
+    c = str(lead["origine"]).split(":", 1)[1]
+    esito = pagamenti.segna_pagato(c, lead["email"], "promo6", 0.0, "promo6:" + lead["id"], PROMO_MESI)
+    if not esito.get("ok"):
+        return {"ok": False, "errore": "Non sono riuscito ad attivare la promo: riprova tra poco."}
+    threading.Thread(target=lambda: _brevo_contatto(lead) and _q("UPDATE guida_lead SET brevo=true WHERE id=%s",
+                                                                  (lead["id"],), scrivi=True), daemon=True).start()
+    try:
+        db.registra_evento("promo6_attivata", c, {"lavoro": lead["lavoro"]})
+    except Exception:
+        pass
+    return {"ok": True, "attivato": True, "fino": esito.get("fino_al", ""), "nome": lead["nome"].split(" ")[0]}
 
 
 def conferma_sms(lid: str, codice: str) -> dict:
@@ -268,9 +316,13 @@ def conferma_email(lid: str, codice: str) -> dict:
             auth.verifica_codice(lead["email"], re.sub(r"\D", "", str(codice or "")))
         except ValueError:
             return {"ok": False, "errore": "Il codice non è giusto o è scaduto: controlla anche lo spam, o chiedine uno nuovo."}
+        if str(lead.get("origine") or "").startswith("promo6:") and _promo_gia_usata(lead["email"], lead["cellulare"], lid):
+            return {"ok": False, "errore": "Questo cellulare o questa email hanno già usato i 6 mesi gratis."}
         token = secrets.token_urlsafe(24)
         _q("UPDATE guida_lead SET email_ok=now(), token=%s WHERE id=%s", (token, lid), scrivi=True)
         lead["token"] = token
+        if str(lead.get("origine") or "").startswith("promo6:"):
+            return _attiva_promo(lead)
         threading.Thread(target=_dopo_verifica, args=(dict(lead),), daemon=True).start()
         try:
             db.registra_evento("guida_iscritto", lid, {"lavoro": lead["lavoro"]})
@@ -287,6 +339,8 @@ def _dopo_verifica(lead: dict) -> None:
         link = f"{emailtpl.PUBLIC_URL}/guida/scarica/{lead['token']}"
         auth.manda_email(lead["email"], "La tua Guida al Risparmio Fiscale - Forfettario 2027", emailtpl.cornice(
             f"Ecco la tua guida, {lead['nome'].split(' ')[0]}",
+            f"<p style='margin:0 0 16px'><a href='{link}'><img src='{emailtpl.PUBLIC_URL}/guida/img/copertina.jpg' width='160' "
+            "alt='Copertina della guida' style='width:160px;height:auto;border:0;border-radius:6px;display:block'></a></p>"
             "<p>Grazie per aver confermato email e cellulare. Questa è la tua copia personale della <b>Guida al Risparmio Fiscale - "
             "Forfettario 2027</b>: quanto paghi, quando, e come pagare meno restando in regola.</p>"
             "<p>A febbraio ti mandiamo la versione aggiornata con i valori INPS 2027.</p>",
@@ -499,3 +553,107 @@ def _calendly() -> str:
         return D.CONTATTI["consulenza_gratuita"].replace("utm_source=taxscan", "utm_source=taxscan_guida")
     except Exception:
         return "/chi-siamo"
+
+
+# ------------------------------------------------------------------ email dopo la guida (3 email, con le illustrazioni)
+# Partono dal passaggio giornaliero dei promemoria: 2, 5 e 10 giorni dopo la conferma dell'email. Una sola email a
+# persona per passaggio, mai a chi si e' disiscritto (email_opt_out), e l'ultima (l'offerta) non a chi ha gia' attivato.
+IMG_MAIL = {"attivita.jpg", "scadenze.jpg", "risparmio.jpg", "copertina.jpg"}
+
+
+def _img(nome: str, alt: str) -> str:
+    return (f"<img src='{emailtpl.PUBLIC_URL}/guida/img/{nome}' width='512' alt='{_e(alt)}' "
+            "style='width:100%;max-width:512px;height:auto;display:block;border:0;border-radius:6px;margin:0 0 18px'>")
+
+
+def _link(utm: str, dove: str = "/colloquio/nuovo") -> str:
+    return f"{emailtpl.PUBLIC_URL}{dove}?src=guida&utm_source=email&utm_medium=guida&utm_campaign={utm}"
+
+
+SEGUITO = [
+    {"giorni": 2, "oggetto": "Fai più di un lavoro? Potresti pagare meno",
+     "titolo": "La torta di Paola",
+     "corpo": lambda nome: (
+         _img("attivita.jpg", "Paola divide una torta in fette di colori diversi") +
+         f"<p>Ciao {nome},</p><p>nella guida c'è il punto dove si risparmia di più: <b>se fai lavori diversi, ognuno ha il "
+         "suo coefficiente</b>. Paola fa consulenze di marketing e anche siti web: dividendo bene le due attività paga "
+         "<b>circa 680 € l'anno in meno</b>, in regola.</p>"
+         "<p>Servono tre cose: fare davvero quel lavoro, avere anche il suo codice ATECO e tenerlo separato nelle fatture. "
+         "È il capitolo 17 della guida.</p><p>Vuoi sapere se vale anche per te? TaxScan legge le tue fatture e te lo dice in "
+         "pochi minuti, gratis.</p>"),
+     "pulsante": ("Scopri quanto risparmi tu", "guida_1")},
+    {"giorni": 5, "oggetto": "Giugno arriva prima di quanto pensi",
+     "titolo": "Quanto mettere da parte ogni mese",
+     "corpo": lambda nome: (
+         _img("scadenze.jpg", "Gianni mette una moneta nel barattolo accanto al calendario") +
+         f"<p>Ciao {nome},</p><p>a giugno arrivano insieme il <b>saldo</b> dell'anno prima e il <b>primo acconto</b>; a "
+         "novembre il secondo acconto. È qui che molti si trovano scoperti.</p>"
+         "<p>Gianni fa così: a ogni fattura incassata mette da parte una quota fissa nel suo «barattolo». Quando arriva "
+         "l'F24, i soldi ci sono già. Il calendario completo è nella Parte 3 della guida.</p>"
+         "<p>TaxScan calcola la tua quota esatta e ti avvisa prima di ogni scadenza, con l'F24 già pronto da copiare.</p>"),
+     "pulsante": ("Calcola la tua quota, gratis", "guida_2")},
+    {"giorni": 10, "oggetto": "Paghi il giusto, non un euro di più",
+     "titolo": "TaxScan fa i conti per te",
+     "corpo": lambda nome: (
+         _img("risparmio.jpg", "L'assistente di TaxScan toglie le carte delle tasse dalla bilancia") +
+         f"<p>Ciao {nome},</p><p>la guida spiega le regole. TaxScan le applica ai tuoi numeri, tutto l'anno:</p>"
+         "<ul style='padding-left:20px;margin:0 0 14px'>"
+         "<li>trova dove puoi pagare meno, in regola, leggendo le tue fatture;</li>"
+         "<li>ti dice quanto mettere da parte e ti avvisa prima di ogni scadenza;</li>"
+         "<li>ti prepara l'F24 e i numeri della dichiarazione, rigo per rigo.</li></ul>"
+         "<p><b>Offerta di lancio: 12 mesi a 47 €</b> invece di 589 €. Prima scopri il risparmio, gratis; poi decidi. "
+         "Se non ottieni un risparmio almeno doppio rispetto al costo, ti rimborsiamo.</p>"),
+     "pulsante": ("Scopri il tuo risparmio", "guida_3")},
+]
+
+
+def _righe(sql: str, args=()):
+    _tabella()
+    with db._connetti() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, args)
+            return cur.fetchall()
+
+
+def _gia_attivo(email: str) -> bool:
+    try:
+        import pagamenti
+        p = pagamenti._get("pagato_email/" + email) or {}
+        return str(p.get("fino_al") or "") >= datetime.date.today().isoformat()
+    except Exception:
+        return False
+
+
+def seguito(prova: bool = False, gia: set | None = None) -> dict:
+    """Passaggio giornaliero: manda l'email dovuta a chi ha scaricato la guida. prova=True: non manda, elenca."""
+    import auth
+    import promemoria
+    gia = gia or set()
+    esito = {"mandati": 0, "previsti": [], "falliti": [], "email": set()}
+    righe = _righe("""SELECT DISTINCT ON (email) id, email, nome, seguito, email_ok FROM guida_lead
+                      WHERE email_ok IS NOT NULL AND seguito < %s AND origine NOT LIKE 'promo6:%%'
+                        AND email NOT IN (SELECT email FROM email_opt_out)
+                      ORDER BY email, email_ok DESC LIMIT 400""", (len(SEGUITO),))
+    adesso = datetime.datetime.now(datetime.timezone.utc)
+    for lid, email, nome, n, conf in righe:
+        passo = SEGUITO[n]
+        if email in gia or adesso - conf < datetime.timedelta(days=passo["giorni"]):
+            continue
+        if n == len(SEGUITO) - 1 and _gia_attivo(email):
+            _q("UPDATE guida_lead SET seguito=%s, seguito_il=now() WHERE email=%s", (len(SEGUITO), email), scrivi=True)
+            continue
+        if prova:
+            esito["previsti"].append({"email": email, "tipo": "guida_seguito", "chiave": str(n + 1)})
+            continue
+        try:
+            primo = _e((nome or "").split(" ")[0] or "ciao")
+            testo, utm = passo["pulsante"]
+            auth.manda_email(email, passo["oggetto"],
+                             promemoria._cornice(email, passo["titolo"], passo["corpo"](primo), (testo, _link(utm))))
+            _q("UPDATE guida_lead SET seguito=%s, seguito_il=now() WHERE email=%s", (n + 1, email), scrivi=True)
+            db.registra_evento("guida_seguito", None, {"passo": n + 1})
+            esito["mandati"] += 1
+            esito["email"].add(email)
+        except Exception as e:
+            esito["falliti"].append({"email": email, "errore": str(e)[:120]})
+    return esito

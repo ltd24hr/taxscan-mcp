@@ -118,7 +118,13 @@ def per_pagina(c: str) -> dict:
     if not attivo():
         return {"on": False, "ok": True, "link": ""}
     ok = pagato(c)
-    return {"on": True, "ok": ok, "link": "" if ok else link_checkout(c, _email_di(c), "app"), "fino": scadenza(c) if ok else ""}
+    try:
+        import guida
+        promo = (not ok) and guida.promo_attiva()
+    except Exception:
+        promo = False
+    return {"on": True, "ok": ok, "link": "" if ok else link_checkout(c, _email_di(c), "app"), "fino": scadenza(c) if ok else "",
+            "promo6": promo, "em": _email_di(c) if promo else ""}
 
 
 # ------------------------------------------------------------------ il report: si salva, e parte a chi paga
@@ -242,12 +248,12 @@ def segna_pagato(c: str = "", email: str = "", fonte: str = "", importo: float =
     except Exception:
         pass
     try:
-        if fonte != "omaggio":   # una prova gratuita non fa scattare il premio a chi ha invitato
+        if fonte not in ("omaggio", "promo6"):   # una prova gratuita non fa scattare il premio a chi ha invitato
             _premia_invito(c)
     except Exception as e:
         print(f"pagamenti: premio invito non assegnato: {e}")
     dest = email or (_email_di(c) if c else "")
-    inviato = consegna_report(c, dest, mesi, fonte == "omaggio") if dest else False
+    inviato = consegna_report(c, dest, mesi, fonte in ("omaggio", "promo6")) if dest else False
     return {"ok": True, "c": c, "email": dest, "report_inviato": inviato, "fino_al": fino.isoformat()}
 
 

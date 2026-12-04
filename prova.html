@@ -1139,7 +1139,7 @@ html.settled body #slN,html.settled body [data-wk="slN"],html.settled body [data
 .vhd{margin:4px 0 20px}
 .vhd h1{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
 .vhd p{margin:6px 0 0;color:var(--ink2);font-size:15px;line-height:1.45;max-width:70ch}
-/* v137: la spiegazione della sezione la dà l'avatar quando lo tocchi */.vhd>p,.vhd>div>p{display:none!important}.mpsz{display:block;margin-top:6px;font-size:13px;opacity:.75}
+/* v137: la spiegazione della sezione la dà l'avatar quando lo tocchi */.vhd>p,.vhd>div>p{display:none!important}.pmband{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft,#eef0fb);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}.pmband span{flex:1;min-width:200px}.pmband #pmbgo{background:var(--accent,#4355cc);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer}.pmbx{background:none;border:0;font-size:15px;cursor:pointer;color:inherit;opacity:.6}.pmbox{max-width:460px;text-align:left}.pmbox h3{text-align:left}.pmf{display:grid;gap:10px;margin:12px 0}.pmf label{display:grid;gap:4px;font-size:13px;font-weight:600}.pmf input,.pmf select{font:inherit;font-weight:400;padding:9px 10px;border:1px solid #d6d9e6;border-radius:8px;background:#fff;color:#122452}.pmf .pmck{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;font-weight:400;font-size:13px;line-height:1.4}.pmf .pmck input{margin-top:2px}.pmerr{color:#b42318;font-size:13px;margin:4px 0}.pmnote{font-size:12px;opacity:.75;margin-top:8px}.mpsz{display:block;margin-top:6px;font-size:13px;opacity:.75}
 html body #gview h2.gt{display:none}
 /* riquadri */
 html body .wgt,html body .kbox,html body .tb,html body .card,html body .opanel,html body .oag,html body .bpc,html body .pfr,html body .next,html body .gc,html body .gacc,html body .pvlock,html body .tdk{border-radius:20px!important}
@@ -3942,10 +3942,54 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
   // ---- Da fare e Bandi (v94): si vedono tutti, in anteprima; quando si vuole lavorarci (aprire un bando, iniziare un passo,
   // spuntare, modificare) un riquadro spiega che servono TaxScan attivato. Si chiudono solo se il pagamento e' attivo sul server.
   function pvChiuso(v){var P=window.TS_SRV&&window.TS_SRV.pag;return !!(P&&P.on&&!P.ok&&(v==='t'||v==='b'))}
+  /* v143: promo «6 mesi gratis». Si attiva da sola: nome, email e cellulare, poi codice SMS e codice email (come la guida).
+     Si propone in Panoramica (riquadro), nell'anteprima di Da fare e Bandi, e dall'avatar quando lo si tocca: mai a sorpresa. */
+  function pmOn(){var P=window.TS_SRV&&window.TS_SRV.pag;return !!(P&&P.on&&!P.ok&&P.promo6&&window.TS_C)}
+  window.__pmOn=pmOn;
+  function pmApri(da){if(!pmOn())return;var o=$('pmov');if(o)o.remove();var P=window.TS_SRV.pag||{};
+    o=document.createElement('div');o.id='pmov';o.className='tdov';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','6 mesi gratis');
+    var lav=[['professionista','Libero professionista'],['cassa','Professionista con cassa (albo)'],['artigiano','Artigiano'],['commerciante','Commerciante o vendita online'],['apertura','Sto per aprire la partita IVA'],['altro','Altro']];
+    o.innerHTML='<div class="tdbox pvpaybox pmbox"><button class="tdx2" aria-label="Chiudi">✕</button><div id="pmc"></div></div>';
+    document.body.appendChild(o);var c=$('pmc'),lid='';
+    var chiudi=function(){o.remove();document.removeEventListener('keydown',esc)},esc=function(e){if(e.key==='Escape')chiudi()};
+    o.querySelector('.tdx2').onclick=chiudi;o.onclick=function(e){if(e.target===o)chiudi()};document.addEventListener('keydown',esc);
+    function post(u,b){return fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).catch(function(){return {ok:false,errore:'Connessione non riuscita: riprova.'}})}
+    function err(t){var e=$('pmerr');if(e){e.textContent=t||'';e.hidden=!t}}
+    function passo1(){c.innerHTML='<h3>🎁 TaxScan completo, gratis per 6 mesi</h3><p>Tutto incluso: Ottimizzazione fiscale con il report, Da fare, Bandi, F24 e dichiarazione. <b>Senza carta e senza rinnovo automatico.</b> Alla fine dei 6 mesi ti chiamiamo per sapere come ti sei trovato.</p>'+
+      '<div class="pmf"><label>Nome e cognome<input id="pm_n" autocomplete="name"></label><label>Email<input id="pm_e" type="email" autocomplete="email" value="'+pvEsc(P.em||'')+'"></label><label>Cellulare<input id="pm_c" type="tel" autocomplete="tel" inputmode="tel" placeholder="333 123 4567"></label>'+
+      '<label>Che lavoro fai?<select id="pm_l"><option value="">Scegli…</option>'+lav.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join('')+'</select></label>'+
+      '<label class="pmck"><input type="checkbox" id="pm_p"><span>Ho letto l\'<a href="/privacy" target="_blank" rel="noopener">informativa privacy</a>.</span></label>'+
+      '<label class="pmck"><input type="checkbox" id="pm_k"><span>Per avere i 6 mesi gratis accetto di ricevere da TaxScan email e SMS su tasse, scadenze e servizi per la partita IVA, e di essere ricontattato alla fine della prova. Posso cancellarmi quando voglio.</span></label></div>'+
+      '<p class="pmerr" id="pmerr" hidden></p><div class="pvsa"><button type="button" class="pvgo" id="pm_ok">Attiva i 6 mesi gratis</button></div>'+
+      '<p class="pmnote">Ti mandiamo un codice via SMS e uno via email per confermare che i contatti sono tuoi.</p>';
+      $('pm_ok').onclick=function(){var b=this;b.disabled=true;err('');
+        post('/api/guida/inizia',{scopo:'promo6',c:window.TS_C,nome:$('pm_n').value,email:$('pm_e').value,cellulare:$('pm_c').value,lavoro:$('pm_l').value,privacy:$('pm_p').checked,consenso:$('pm_k').checked,origine:'app_'+(da||'')}).then(function(j){b.disabled=false;
+          if(!j||!j.ok){err((j&&j.errore)||'Non riesco ad andare avanti: riprova.');return}lid=j.lid;tap('promo6_sms');codice('sms',j.cellulare)})}}
+    function codice(tipo,dove){c.innerHTML='<h3>'+(tipo==='sms'?'Controlla gli SMS':'Controlla l\'email')+'</h3><p>Ti ho mandato un codice di 6 cifre '+(tipo==='sms'?'al numero <b>'+pvEsc(dove||'')+'</b>':'a <b>'+pvEsc(dove||'')+'</b> (guarda anche nello spam)')+'.</p>'+
+      '<div class="pmf"><label>Codice<input id="pm_x" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label></div><p class="pmerr" id="pmerr" hidden></p>'+
+      '<div class="pvsa"><button type="button" class="pvgo" id="pm_ok">Conferma</button><button type="button" class="pvgo pvsl2" id="pm_ri">Mandamelo di nuovo</button></div>';
+      try{$('pm_x').focus()}catch(e){}
+      $('pm_ri').onclick=function(){post('/api/guida/rimanda',{lid:lid,tipo:tipo}).then(function(j){err(j&&j.ok?'':(j&&j.errore)||'Non riesco: riprova.');if(j&&j.ok)say('Te l\'ho rimandato.')})};
+      $('pm_ok').onclick=function(){var b=this;b.disabled=true;err('');
+        post(tipo==='sms'?'/api/guida/sms':'/api/guida/email',{lid:lid,codice:$('pm_x').value}).then(function(j){b.disabled=false;
+          if(!j||!j.ok){err((j&&j.errore)||'Il codice non è giusto: riprova.');return}
+          if(tipo==='sms'){tap('promo6_email');codice('email',j.email||$('pm_e')&&$('pm_e').value||'la tua email');return}
+          if(j.attivato){tap('promo6_attivata');fatto(j)}})}}
+    function fatto(j){var f=String(j.fino||'').split('-').reverse().join('/');
+      c.innerHTML='<h3>✓ Fatto, '+pvEsc(j.nome||'')+'!</h3><p>TaxScan è attivo <b>gratis fino al '+pvEsc(f)+'</b>. Ti ho mandato un\'email di benvenuto.</p><div class="pvsa"><button type="button" class="pvgo" id="pm_ok">Inizia</button></div>';
+      $('pm_ok').onclick=function(){location.reload()}}
+    passo1();try{$('pm_n').focus()}catch(e){}tap('promo6_apri_'+(da||''))}
+  window.__pmApri=pmApri;
+  function pmRiquadro(){if(!pmOn())return;var sc=$('scroller');if(!sc||$('pmband'))return;try{if(localStorage.getItem('ts_pm_x')==='1')return}catch(e){}
+    var d=document.createElement('div');d.id='pmband';d.className='pmband';
+    d.innerHTML='<span>🎁 <b>Promo:</b> TaxScan completo <b>gratis per 6 mesi</b>, senza carta.</span><button type="button" class="pvprevb" id="pmbgo">Attiva gratis</button><button type="button" class="pmbx" aria-label="Chiudi">✕</button>';
+    sc.insertBefore(d,sc.firstChild);$('pmbgo').onclick=function(){pmApri('riquadro')};
+    d.querySelector('.pmbx').onclick=function(){d.remove();try{localStorage.setItem('ts_pm_x','1')}catch(e){}}}
+  setTimeout(function(){try{pmRiquadro();var q=localStorage.getItem('ts_promo6');if(q==='1'&&pmOn()){localStorage.removeItem('ts_promo6');pmApri('sito')}}catch(e){}},1800);
   function pvStriscia(v){var el=$(v==='t'?'tview':'bview');if(!el)return;var c=el.querySelector(':scope > .pvprev');
     if(!c){c=document.createElement('div');c.className='pvprev';el.insertBefore(c,el.firstChild)}
-    c.innerHTML='<span><b>Anteprima.</b> '+(v==='t'?'Puoi vedere tutti i passi: per iniziarli e segnarli come fatti attiva TaxScan.':'Puoi vedere tutti i bandi: per aprirli e seguirli attiva TaxScan.')+'</span><button type="button" class="pvprevb">Attiva a 47 €</button>';
-    c.querySelector('button').onclick=function(e){e.stopPropagation();pvAvviso(v,'striscia')}}
+    c.innerHTML='<span><b>Anteprima.</b> '+(v==='t'?'Puoi vedere tutti i passi: per iniziarli e segnarli come fatti attiva TaxScan.':'Puoi vedere tutti i bandi: per aprirli e seguirli attiva TaxScan.')+'</span><button type="button" class="pvprevb">'+(pmOn()?'Prova 6 mesi gratis':'Attiva a 47 €')+'</button>';
+    c.querySelector('button').onclick=function(e){e.stopPropagation();if(pmOn())pmApri('striscia_'+v);else pvAvviso(v,'striscia')}}
   function pvAvviso(v,da){var o=$('pvpay');if(o)o.remove();var P=window.TS_SRV.pag||{},an=(typeof OT!=='undefined'&&OT&&OT.ris!=null);
     var t=v==='t'?['Per lavorare sui passi serve TaxScan attivo','Con TaxScan attivo ti accompagno in ogni passo con il pulsante <b>Inizia</b>, segno quello che hai fatto e ti ricordo il resto, senza gergo.']
                  :['Per aprire i bandi serve TaxScan attivo','Con TaxScan attivo apri ogni bando con requisiti, scadenze e cosa preparare, e ti avviso quando ne esce uno adatto a te.'];
@@ -3953,10 +3997,10 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     o.innerHTML='<div class="tdbox pvpaybox"><button class="tdx2" aria-label="Chiudi">✕</button>'+
       '<svg width="40" height="40" viewBox="0 0 44 44" aria-hidden="true"><rect x="9" y="19" width="26" height="19" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.4"/><path d="M15 19v-5a7 7 0 0 1 14 0v5" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/><circle cx="22" cy="28" r="2.6" fill="var(--accent)"/></svg>'+
       '<h3>'+t[0]+'</h3><p>'+t[1]+'</p><p class="pvoff2"><b>Offerta di lancio: 12 mesi a 47 € invece di 589 €.</b> Garanzia soddisfatto o rimborsato: se non ottieni un risparmio fiscale almeno doppio rispetto al costo del software, ti rimborsiamo tutto.</p>'+
-      '<div class="pvsa"><a class="pvgo" href="'+pvEsc(P.link||'/acquista')+'" id="pvBuy">Attiva TaxScan a 47 €</a>'+(an?'<button type="button" class="pvgo pvsl2" id="pvDopo">Più tardi</button>':'<button type="button" class="pvgo pvsl2" id="pvOtt">Prima scopri quanto risparmi</button>')+'</div></div>';
+      '<div class="pvsa">'+(P.promo6?'<button type="button" class="pvgo" id="pvPromo">Provalo gratis 6 mesi</button>':'')+'<a class="pvgo'+(P.promo6?' pvsl2':'')+'" href="'+pvEsc(P.link||'/acquista')+'" id="pvBuy">Attiva TaxScan a 47 €</a>'+(an?'<button type="button" class="pvgo pvsl2" id="pvDopo">Più tardi</button>':'<button type="button" class="pvgo pvsl2" id="pvOtt">Prima scopri quanto risparmi</button>')+'</div></div>';
     document.body.appendChild(o);var chiudi=function(){o.remove();document.removeEventListener('keydown',esc)},esc=function(e){if(e.key==='Escape')chiudi()};
     o.querySelector('.tdx2').onclick=chiudi;o.onclick=function(e){if(e.target===o)chiudi()};document.addEventListener('keydown',esc);
-    $('pvBuy').onclick=function(){tap('chiuso_vai_acquista_'+v)};var x=$('pvOtt');if(x)x.onclick=function(){chiudi();showView('g')};x=$('pvDopo');if(x)x.onclick=chiudi;
+    $('pvBuy').onclick=function(){tap('chiuso_vai_acquista_'+v)};var pp=$('pvPromo');if(pp)pp.onclick=function(){chiudi();pmApri('avviso_'+v)};var x=$('pvOtt');if(x)x.onclick=function(){chiudi();showView('g')};x=$('pvDopo');if(x)x.onclick=chiudi;
     try{$('pvBuy').focus()}catch(e){}tap('premium_avviso_'+v+'_'+(da||''))}
   // ogni gesto per lavorarci si ferma qui; scorrere, leggere, aprire e chiudere i riquadri della pagina restano liberi
   var PV_LIB='.pvprev,.wc,.wz,.wr,[data-libero]',PV_ATT='button,a,input,select,textarea,label,summary,[role=button],[tabindex],.bpc,.pfr,[data-b],[data-k],[data-id]';
@@ -3984,6 +4028,8 @@ nav button.spot{opacity:1;color:var(--accent);background:var(--surface);box-shad
     return 'Ecco dove puoi pagare meno, dal più importante:<ul style="margin:8px 0 0;padding-left:20px">'+L.map(function(x){return '<li style="margin:4px 0">'+x+'</li>'}).join('')+'</ul>'}
   window.__risparmi=risparmiDaFare;
   var MPCHIPS=[['Dove posso pagare meno tasse?',risparmiDaFare],['Quando è la prossima scadenza?',function(){return ANS.scad}],['Quanto metto da parte?',function(){return ANS.perc}],['Che blocco mi consigli?',function(){return window.__pvConsiglio?window.__pvConsiglio():'La tua Panoramica ha già quello che ti serve.'}],['Cosa fai tu per me?',function(){return 'Ogni giorno guardo <b>scadenze, soglie e codici</b>, ti dico cosa pagare e quanto mettere da parte, e cerco dove puoi <b>risparmiare</b>. Il lavoro più grosso lo facciamo insieme in <b>Ottimizzazione fiscale</b>.'}],['Guide e aiuto',function(){return window.__aiutoChip?window.__aiutoChip():''}]];
+  // v143: con la promo attiva, l'avatar la propone come primo suggerimento (solo quando lo si tocca)
+  setTimeout(function(){try{if(window.__pmOn&&window.__pmOn())MPCHIPS.unshift(['🎁 6 mesi gratis',function(){setTimeout(function(){window.__pmApri&&window.__pmApri('avatar')},300);return 'Ti apro il modulo: nome, email e cellulare, poi due codici di conferma. <b>Senza carta</b>, e alla fine dei 6 mesi ti chiamiamo per sapere come ti sei trovato.'}])}catch(e){}},1500);
   function mpView(){return !$('gview').hidden?'g':!$('sview').hidden?'s':!$('bview').hidden?'b':!$('pview').hidden?'f':!$('tview').hidden?'t':'p'}
   function mpPh(){var m=$('mp_in');if(!m||MP.fbShow)return;m.placeholder=(mpView()==='g'&&OTPH[OT.open||0])?OTPH[OT.open||0]:'Scrivi all\'agente IA…'}
   // ---- volti video (parla verso il fumetto, ciglia quando sta zitto)

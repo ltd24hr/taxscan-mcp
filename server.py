@@ -924,6 +924,18 @@ async def guida_copertina(request):
     return FileResponse(str(guida.COPERTINA), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
+@mcp.custom_route("/guida/img/{nome}", methods=["GET", "HEAD"])
+async def guida_img(request):
+    """Illustrazioni delle email della guida (solo i file in elenco)."""
+    from starlette.responses import FileResponse, PlainTextResponse
+    import guida
+    nome = request.path_params.get("nome", "")
+    if nome not in guida.IMG_MAIL:
+        return PlainTextResponse("Non trovato", status_code=404)
+    return FileResponse(str(guida.QUI / "static" / "guida" / "mail" / nome), media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=604800"})
+
+
 @mcp.custom_route("/guida/scarica/{token}", methods=["GET"])
 async def guida_scarica(request):
     from starlette.responses import Response, HTMLResponse
@@ -1985,7 +1997,7 @@ DOMINIO_PRINCIPALE = os.environ.get("DOMINIO_PRINCIPALE", "taxscan.it").strip().
 @mcp.custom_route("/robots.txt", methods=["GET"])
 async def robots_txt(request):
     from starlette.responses import PlainTextResponse
-    righe = ["User-agent: *", "Allow: /$", "Allow: /privacy", "Allow: /termini", "Allow: /guide", "Allow: /chi-siamo", "Allow: /commercialisti", "Allow: /aziende", "Allow: /coefficienti", "Allow: /ravvedimento", "Allow: /riduzione-inps", "Allow: /quanto-fatturare", "Allow: /guida-forfettario-2027", "Allow: /guida/copertina.jpg", "Allow: /api$", "Allow: /favicon", "Allow: /apple-touch-icon.png", "Allow: /icon-", "Allow: /og.jpg", "Allow: /og-avatar.jpg",
+    righe = ["User-agent: *", "Allow: /$", "Allow: /privacy", "Allow: /termini", "Allow: /guide", "Allow: /chi-siamo", "Allow: /commercialisti", "Allow: /aziende", "Allow: /coefficienti", "Allow: /ravvedimento", "Allow: /riduzione-inps", "Allow: /quanto-fatturare", "Allow: /guida-forfettario-2027", "Allow: /guida/copertina.jpg", "Allow: /guida/img/", "Allow: /api$", "Allow: /favicon", "Allow: /apple-touch-icon.png", "Allow: /icon-", "Allow: /og.jpg", "Allow: /og-avatar.jpg",
              "Disallow: /admin", "Disallow: /api/", "Disallow: /d/", "Disallow: /c/", "Disallow: /colloquio",
              "Disallow: /accedi", "Disallow: /guida/scarica", "Disallow: /feedback", "Disallow: /approfondisci", "Disallow: /cron/",
              "Disallow: /oauth/", "Disallow: /mcp", "", f"Sitemap: https://{DOMINIO_PRINCIPALE}/sitemap.xml", ""]
