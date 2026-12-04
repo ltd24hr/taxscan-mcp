@@ -501,7 +501,6 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
       <a href="#simula">Simulatore</a>
       <a href="#esempio">Un esempio</a>
       <a href="#prezzo">Prezzo</a>
-    <a href="#guida">Guida gratis</a>
       <a href="#guida">Guida gratis</a>
       <a href="#domande">Domande</a>
     </nav>
@@ -516,6 +515,7 @@ h1,h2,h3{font-family:var(--f-tit);font-weight:750;letter-spacing:-.022em;line-he
     <a href="#simula">Simulatore</a>
     <a href="#esempio">Un esempio</a>
     <a href="#prezzo">Prezzo</a>
+    <a href="#guida">Guida gratis</a>
     <a href="#domande">Domande</a>
     <a href="/accedi">Accedi</a>
     <a class="btn btn-acc" href="/colloquio/nuovo">Scopri quanto puoi risparmiare</a>
